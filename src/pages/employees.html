@@ -1662,6 +1662,8 @@
                     showToast('Successfully imported ' + imported + ' employees', 'success');
                 }
 
+                window.Import.notifyDataChanged('employees', { imported, updated: 0 });
+
                 loadEmployees();
             } catch (error) {
                 hideLoadingModal();

@@ -2925,6 +2925,13 @@
                                     .eq('id', row._currentAssignmentId);
                                 if (updateError) throw new Error('Failed to update assignment: ' + updateError.message);
                             }
+                            // Keep the asset status consistent with its
+                            // active assignment after an inventory refresh.
+                            const { error: statusError } = await supabase
+                                .from('assets')
+                                .update({ status: 'assigned' })
+                                .eq('id', assetId);
+                            if (statusError) throw new Error('Failed to update asset status: ' + statusError.message);
                             success++;
                             continue;
                         }
@@ -2973,6 +2980,8 @@
                 } else {
                     showToast('Successfully imported ' + success + ' assignments', 'success');
                 }
+
+                window.Import.notifyDataChanged('assignments', { imported: success, updated: 0 });
 
                 // Refresh page data
                 await loadStats();

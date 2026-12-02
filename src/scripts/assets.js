@@ -502,6 +502,9 @@ const Assets = {
                 let result;
                 if (_existingId) {
                     // Overwrite: update the existing record
+                    // Status is managed by assignments/returns, not by the
+                    // inventory CSV. Preserve it when refreshing asset data.
+                    delete assetData.status;
                     result = await this.update(_existingId, assetData);
                 } else {
                     result = await this.create(assetData);

@@ -15,6 +15,37 @@ const Import = {
     
     _importCancelled: false,
     _previewOverlay: null,
+
+    /**
+     * Notify other open pages that imported data has changed.
+     * BroadcastChannel handles open tabs; localStorage is the fallback for
+     * browsers that do not support BroadcastChannel.
+     */
+    notifyDataChanged(type, result = {}) {
+        const message = {
+            source: 'm88-import',
+            type,
+            imported: result.imported || 0,
+            updated: result.updated || 0,
+            timestamp: Date.now()
+        };
+
+        try {
+            if ('BroadcastChannel' in window) {
+                const channel = new BroadcastChannel('m88-data-changes');
+                channel.postMessage(message);
+                channel.close();
+            }
+        } catch (error) {
+            console.warn('Could not broadcast import change:', error);
+        }
+
+        try {
+            localStorage.setItem('m88-data-change', JSON.stringify(message));
+        } catch (error) {
+            console.warn('Could not persist import change signal:', error);
+        }
+    },
     
     // ===========================================
     // FILE PARSING
@@ -254,9 +285,11 @@ const Import = {
                 category_id: categoryId,
                 location_id: locationId,
                 department_id: departmentId,
-                purchase_date: mapped.purchase_date || null,
+                // SheetJS represents CSV/XLSX date cells as Excel serial
+                // numbers. Normalize them before sending to Postgres.
+                purchase_date: mapped.purchase_date ? this.parseDate(mapped.purchase_date) : null,
                 purchase_cost: mapped.purchase_cost || null,
-                warranty_end_date: mapped.warranty_end_date || null,
+                warranty_end_date: mapped.warranty_end_date ? this.parseDate(mapped.warranty_end_date) : null,
                 specifications: mapped.specifications || null,
                 notes: mapped.notes || null
             };
@@ -1480,6 +1513,10 @@ const Import = {
                 statusArea.textContent = 'Importing... ' + progress.current + ' of ' + progress.total;
             });
 
+            if (result.imported > 0 || result.updated > 0) {
+                this.notifyDataChanged(type, result);
+            }
+
             // Step 5: Show summary
             const summaryHtml = this._buildBasicImportSummary(result, errorRows, type);
             statusArea.innerHTML = summaryHtml;
@@ -1616,6 +1653,9 @@ const Import = {
                         // Overwrite existing
                         const updateData = { ...r.dbRecord };
                         delete updateData._existingId;
+                        // Inventory imports must not make actively assigned
+                        // assets available; assignment status is authoritative.
+                        delete updateData.status;
                         const { error } = await supabase.from('assets').update(updateData).eq('id', r.existingRecord.id);
                         if (error) throw new Error(error.message);
                         result.updated++;
@@ -1729,6 +1769,9 @@ const Import = {
                         if (r.assignmentData?.assigned_date) {
                             await supabase.from('asset_assignments').update({ assigned_date: r.assignmentData.assigned_date }).eq('id', r.currentAssignment.id);
                         }
+                        // Repair status if an inventory import previously
+                        // reset this actively assigned asset to available.
+                        await supabase.from('assets').update({ status: 'assigned' }).eq('id', assetId);
                         result.updated++;
                         continue;
                     }

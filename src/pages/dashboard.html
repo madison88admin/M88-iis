@@ -3338,6 +3338,30 @@
 
         window.handleLogout = () => Utils.confirmLogout(supabase);
 
+        // Refresh an already-open dashboard when another page completes an import.
+        let lastDataChange = 0;
+        const refreshAfterImport = (message) => {
+            if (!message || message.source !== 'm88-import' || message.timestamp <= lastDataChange) return;
+            lastDataChange = message.timestamp;
+            if (currentDashboardView === 'hardware') {
+                loadDashboardData().catch(error => console.error('Dashboard refresh after import failed:', error));
+            }
+        };
+
+        if ('BroadcastChannel' in window) {
+            const dataChangeChannel = new BroadcastChannel('m88-data-changes');
+            dataChangeChannel.addEventListener('message', event => refreshAfterImport(event.data));
+        }
+
+        window.addEventListener('storage', event => {
+            if (event.key !== 'm88-data-change' || !event.newValue) return;
+            try {
+                refreshAfterImport(JSON.parse(event.newValue));
+            } catch (error) {
+                console.warn('Could not read import change signal:', error);
+            }
+        });
+
         // Close dropdowns when clicking outside
         document.addEventListener('click', (e) => {
             if (!e.target.closest('.dropdown')) {

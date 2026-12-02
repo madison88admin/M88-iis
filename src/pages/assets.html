@@ -1587,6 +1587,8 @@
                     showToast('Successfully imported ' + imported + ' assets', 'success');
                 }
 
+                window.Import.notifyDataChanged('assets', { imported, updated: 0 });
+
                 loadAssets();
             } catch (error) {
                 hideLoadingModal();
