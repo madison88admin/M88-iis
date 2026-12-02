@@ -26,7 +26,6 @@ const Auth = {
      */
     async init() {
         if (this._initialized) {
-            this._syncSessionManager();
             return !!this.user;
         }
 
@@ -46,12 +45,10 @@ const Auth = {
                     setTimeout(async () => {
                         await this.loadUserProfile();
                     }, 0);
-                    this._syncSessionManager(session);
                     this.handleAuthenticatedUser();
                 } else if (event === 'SIGNED_OUT') {
                     this.user = null;
                     this.profile = null;
-                    this._syncSessionManager(null);
                     this.handleUnauthenticatedUser();
                 }
             });
@@ -62,11 +59,8 @@ const Auth = {
             if (session) {
                 this.user = session.user;
                 await this.loadUserProfile();
-                this._syncSessionManager(session);
                 return true;
             }
-
-            this._syncSessionManager(null);
             
             return false;
         } catch (error) {
@@ -76,27 +70,6 @@ const Auth = {
         }
     },
 
-    /**
-     * Keep SessionManager state aligned with auth state on protected pages.
-     * @param {object|null} session - Optional Supabase session
-     */
-    _syncSessionManager(session = null) {
-        if (!window.SessionManager) return;
-
-        const publicPages = ['index.html', 'reset-password.html', 'set-password.html'];
-        const currentPage = window.location.pathname.split('/').pop() || 'index.html';
-        const isPublicPage = publicPages.includes(currentPage);
-
-        const hasSession = !!(session?.user || this.user);
-
-        if (isPublicPage || !hasSession) {
-            SessionManager.stop();
-            return;
-        }
-
-        SessionManager.start();
-    },
-    
     // ===========================================
     // AUTHENTICATION METHODS
     // ===========================================
@@ -630,153 +603,6 @@ const Auth = {
 
 // Export for use in other modules
 window.Auth = Auth;
-
-// =============================================================
-// SESSION MANAGER
-// Handles idle timeout
-// =============================================================
-
-const SessionManager = {
-    // Idle timeout in milliseconds (1 minute)
-    IDLE_TIMEOUT: 60 * 1000,
-    // Warning before logout in milliseconds
-    WARNING_BEFORE: 30 * 1000,
-    
-    _idleTimer: null,
-    _warningTimer: null,
-    _warningVisible: false,
-    _countdownInterval: null,
-    _started: false,
-
-    /**
-     * Start tracking user activity.
-     * Call after successful authentication on protected pages.
-     */
-    start() {
-        if (this._started) return;
-        this._started = true;
-
-        // Track user activity events
-        const activityEvents = ['mousedown', 'keydown', 'scroll', 'touchstart', 'click'];
-        activityEvents.forEach(evt => {
-            document.addEventListener(evt, () => this._onActivity(), { passive: true });
-        });
-
-        // Reset timer on start
-        this._resetTimers();
-    },
-
-    /**
-     * Stop tracking (called on sign-out)
-     */
-    stop() {
-        this._started = false;
-        clearTimeout(this._idleTimer);
-        clearTimeout(this._warningTimer);
-        clearInterval(this._countdownInterval);
-        this._dismissWarning();
-    },
-
-    /**
-     * Called on any user activity
-     */
-    _onActivity() {
-        if (!this._started) return;
-        // If warning is visible, dismiss it and reset
-        if (this._warningVisible) {
-            this._dismissWarning();
-        }
-        this._resetTimers();
-    },
-
-    /**
-     * Reset the idle and warning timers
-     */
-    _resetTimers() {
-        clearTimeout(this._idleTimer);
-        clearTimeout(this._warningTimer);
-
-        // Show warning before logout (if configured)
-        if (this.WARNING_BEFORE > 0) {
-            const warningDelay = Math.max(this.IDLE_TIMEOUT - this.WARNING_BEFORE, 0);
-            this._warningTimer = setTimeout(() => {
-                this._showWarning();
-            }, warningDelay);
-        }
-
-        // Auto-logout after full timeout
-        this._idleTimer = setTimeout(() => {
-            this._autoLogout();
-        }, this.IDLE_TIMEOUT);
-    },
-
-    /**
-     * Show idle warning modal with countdown
-     */
-    _showWarning() {
-        if (this._warningVisible) return;
-        this._warningVisible = true;
-
-        let secondsLeft = Math.ceil(this.WARNING_BEFORE / 1000);
-
-        // Create warning overlay
-        const overlay = document.createElement('div');
-        overlay.id = 'idle-warning-overlay';
-        overlay.className = 'fixed inset-0 bg-black/50 z-[9999] flex items-center justify-center p-4';
-        overlay.innerHTML = `
-            <div class="bg-slate-800 rounded-xl shadow-xl max-w-sm w-full p-6 text-center">
-                <div class="w-14 h-14 mx-auto bg-yellow-600/20 rounded-full flex items-center justify-center mb-4">
-                    <svg class="w-7 h-7 text-yellow-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"></path>
-                    </svg>
-                </div>
-                <h3 class="text-lg font-semibold text-white mb-2">Session Timeout Warning</h3>
-                <p class="text-slate-400 mb-1">You have been inactive for a while.</p>
-                <p class="text-slate-400 mb-4">You will be logged out in <span id="idle-countdown" class="text-yellow-400 font-bold">${secondsLeft}</span> seconds.</p>
-                <button id="idle-stay-btn" class="px-6 py-2 rounded-lg bg-blue-600 hover:bg-blue-500 text-white font-medium transition-colors">Stay Logged In</button>
-            </div>
-        `;
-        document.body.appendChild(overlay);
-
-        // Countdown
-        this._countdownInterval = setInterval(() => {
-            secondsLeft--;
-            const el = document.getElementById('idle-countdown');
-            if (el) el.textContent = secondsLeft;
-            if (secondsLeft <= 0) {
-                clearInterval(this._countdownInterval);
-            }
-        }, 1000);
-
-        // "Stay Logged In" button
-        document.getElementById('idle-stay-btn')?.addEventListener('click', () => {
-            this._dismissWarning();
-            this._resetTimers();
-        });
-    },
-
-    /**
-     * Dismiss the warning modal
-     */
-    _dismissWarning() {
-        this._warningVisible = false;
-        clearInterval(this._countdownInterval);
-        const overlay = document.getElementById('idle-warning-overlay');
-        if (overlay) overlay.remove();
-    },
-
-    /**
-     * Perform automatic logout due to inactivity
-     */
-    async _autoLogout() {
-        this.stop();
-        await Auth.signOut();
-        // Redirect to login with a message
-        window.location.href = '/index.html?reason=idle';
-    }
-};
-
-window.SessionManager = SessionManager;
 
 // Auto-initialize auth/session sync once Supabase is available.
 // Some pages use custom init scripts and never call App.init().
