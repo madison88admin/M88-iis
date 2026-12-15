@@ -622,6 +622,26 @@
                 // Load categories and locations for filters
                 await loadFilterOptions();
 
+                // Apply status filters coming from dashboard stat-card links.
+                const statusParam = new URLSearchParams(window.location.search).get('status');
+                if (statusParam) {
+                    const statusValues = statusParam.split(',').map(value => value.trim()).filter(Boolean);
+                    if (statusValues.length) {
+                        filters.status = statusValues.length === 1 ? statusValues[0] : statusValues;
+                        const statusFilter = document.getElementById('status-filter');
+
+                        if (statusValues.length === 1) {
+                            statusFilter.value = statusValues[0];
+                        } else {
+                            const option = document.createElement('option');
+                            option.value = statusParam;
+                            option.textContent = 'Issues (Lost or Damaged)';
+                            option.selected = true;
+                            statusFilter.prepend(option);
+                        }
+                    }
+                }
+
                 // Load assets
                 await loadAssets();
 
@@ -759,7 +779,14 @@
                 }
 
                 // Apply filters
-                if (filters.status) query = query.eq('status', filters.status);
+                if (filters.status) {
+                    const statusValues = Array.isArray(filters.status)
+                        ? filters.status
+                        : String(filters.status).split(',').filter(Boolean);
+                    query = statusValues.length > 1
+                        ? query.in('status', statusValues)
+                        : query.eq('status', statusValues[0]);
+                }
                 if (filters.category) query = query.eq('category_id', filters.category);
 
                 // Pagination

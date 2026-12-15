@@ -294,7 +294,8 @@
                     <!-- Stats Cards -->
                     <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4 mb-6">
                         <!-- Available Assets -->
-                        <div class="stat-card bg-linear-to-br from-green-600 to-green-700">
+                        <div class="stat-card dashboard-stat-card bg-linear-to-br from-green-600 to-green-700"
+                            data-stat-key="available" role="button" tabindex="0" aria-label="View available assets">
                             <div class="flex items-center justify-between">
                                 <div>
                                     <p class="text-green-200 text-sm font-medium">Available Assets</p>
@@ -311,10 +312,12 @@
                             <p class="text-green-200 text-xs mt-2">
                                 Can be assigned to employees
                             </p>
+                            <div class="dashboard-stat-preview" data-preview-container="available"></div>
                         </div>
 
                         <!-- Assigned Assets -->
-                        <div class="stat-card bg-linear-to-br from-blue-600 to-blue-700">
+                        <div class="stat-card dashboard-stat-card bg-linear-to-br from-blue-600 to-blue-700"
+                            data-stat-key="assigned" role="button" tabindex="0" aria-label="View assigned assets">
                             <div class="flex items-center justify-between">
                                 <div>
                                     <p class="text-blue-200 text-sm font-medium">Assigned</p>
@@ -329,10 +332,12 @@
                                 </div>
                             </div>
                             <p class="text-blue-200 text-xs mt-2">Currently in use</p>
+                            <div class="dashboard-stat-preview" data-preview-container="assigned"></div>
                         </div>
 
                         <!-- Under Repair -->
-                        <div class="stat-card bg-linear-to-br from-yellow-600 to-yellow-700">
+                        <div class="stat-card dashboard-stat-card bg-linear-to-br from-yellow-600 to-yellow-700"
+                            data-stat-key="under_repair" role="button" tabindex="0" aria-label="View assets under repair">
                             <div class="flex items-center justify-between">
                                 <div>
                                     <p class="text-yellow-200 text-sm font-medium">Under Repair</p>
@@ -349,10 +354,12 @@
                                 </div>
                             </div>
                             <p class="text-yellow-200 text-xs mt-2">Being serviced</p>
+                            <div class="dashboard-stat-preview" data-preview-container="under_repair"></div>
                         </div>
 
                         <!-- Issues -->
-                        <div class="stat-card bg-linear-to-br from-red-600 to-red-700">
+                        <div class="stat-card dashboard-stat-card bg-linear-to-br from-red-600 to-red-700"
+                            data-stat-key="issues" role="button" tabindex="0" aria-label="View lost and damaged assets">
                             <div class="flex items-center justify-between">
                                 <div>
                                     <p class="text-red-200 text-sm font-medium">Issues</p>
@@ -367,10 +374,12 @@
                                 </div>
                             </div>
                             <p class="text-red-200 text-xs mt-2">Lost or damaged</p>
+                            <div class="dashboard-stat-preview" data-preview-container="issues"></div>
                         </div>
 
                         <!-- Decommissioned -->
-                        <div class="stat-card bg-linear-to-br from-gray-600 to-gray-700">
+                        <div class="stat-card dashboard-stat-card bg-linear-to-br from-gray-600 to-gray-700"
+                            data-stat-key="decommissioned" role="button" tabindex="0" aria-label="View decommissioned assets">
                             <div class="flex items-center justify-between">
                                 <div>
                                     <p class="text-gray-200 text-sm font-medium">Decommissioned</p>
@@ -385,6 +394,7 @@
                                 </div>
                             </div>
                             <p class="text-gray-200 text-xs mt-2">Retired from service</p>
+                            <div class="dashboard-stat-preview" data-preview-container="decommissioned"></div>
                         </div>
                     </div>
 
@@ -758,6 +768,119 @@
         let swCategoryChartInstance = null;
         let swExpiryChartInstance = null;
 
+        const DASHBOARD_STAT_CONFIG = {
+            available: {
+                label: 'Available Assets',
+                statuses: ['available'],
+                route: 'assets.html?status=available'
+            },
+            assigned: {
+                label: 'Assigned Assets',
+                statuses: ['assigned'],
+                route: 'assets.html?status=assigned'
+            },
+            under_repair: {
+                label: 'Assets Under Repair',
+                statuses: ['under_repair'],
+                route: 'assets.html?status=under_repair'
+            },
+            issues: {
+                label: 'Lost or Damaged Assets',
+                statuses: ['lost', 'damaged'],
+                route: 'assets.html?status=lost%2Cdamaged'
+            },
+            decommissioned: {
+                label: 'Decommissioned Assets',
+                statuses: ['decommissioned'],
+                route: 'assets.html?status=decommissioned'
+            }
+        };
+
+        function escapeDashboardHtml(value) {
+            return String(value ?? '').replace(/[&<>"']/g, character => ({
+                '&': '&amp;',
+                '<': '&lt;',
+                '>': '&gt;',
+                '"': '&quot;',
+                "'": '&#039;'
+            })[character]);
+        }
+
+        function setupDashboardStatCards() {
+            document.querySelectorAll('.dashboard-stat-card').forEach(card => {
+                const statKey = card.dataset.statKey;
+                if (!DASHBOARD_STAT_CONFIG[statKey]) return;
+
+                card.addEventListener('click', () => window.openDashboardStat(statKey));
+                card.addEventListener('keydown', event => {
+                    if (event.key === 'Enter' || event.key === ' ') {
+                        event.preventDefault();
+                        window.openDashboardStat(statKey);
+                    }
+                });
+            });
+        }
+
+        function renderDashboardStatPreview(statKey, assets, count, error = null) {
+            const container = document.querySelector(`[data-preview-container="${statKey}"]`);
+            const config = DASHBOARD_STAT_CONFIG[statKey];
+            if (!container || !config) return;
+
+            if (error) {
+                container.innerHTML = '<p class="dashboard-stat-preview-empty">Preview unavailable.</p>';
+                return;
+            }
+
+            const list = assets || [];
+            const rows = list.map(asset => {
+                const identifier = asset.asset_tag || asset.serial_number || 'No asset tag';
+                const secondary = statKey === 'assigned'
+                    ? `${identifier} · ${asset.assigned_to_name || 'Unassigned'}`
+                    : `${identifier} · ${asset.category_name || 'Uncategorized'}`;
+
+                return `
+                    <li class="dashboard-stat-preview-item">
+                        <span class="dashboard-stat-preview-name">${escapeDashboardHtml(asset.name || 'Unnamed asset')}</span>
+                        <span class="dashboard-stat-preview-meta">${escapeDashboardHtml(secondary)}</span>
+                    </li>
+                `;
+            }).join('');
+
+            container.innerHTML = `
+                <div class="dashboard-stat-preview-header">
+                    <span>Preview</span>
+                    <span>${count || 0} total</span>
+                </div>
+                ${rows
+                    ? `<ul class="dashboard-stat-preview-list">${rows}</ul>`
+                    : '<p class="dashboard-stat-preview-empty">No assets in this group.</p>'}
+                ${count > list.length ? `<p class="dashboard-stat-preview-empty mt-2">Showing ${list.length} latest · click to view all</p>` : ''}
+            `;
+        }
+
+        async function loadDashboardStatPreviews() {
+            await Promise.all(Object.entries(DASHBOARD_STAT_CONFIG).map(async ([statKey, config]) => {
+                try {
+                    let query = supabase
+                        .from('v_assets_full')
+                        .select('id, name, asset_tag, serial_number, status, assigned_to_name, category_name, created_at', { count: 'exact' })
+                        .in('status', config.statuses)
+                        .order('created_at', { ascending: false })
+                        .limit(5);
+
+                    query = applyRegionFilter(query);
+                    query = applyMonthFilter(query, 'created_at');
+
+                    const { data, count, error } = await query;
+                    if (error) throw error;
+                    renderDashboardStatPreview(statKey, data, count);
+                } catch (error) {
+                    console.error(`Failed to load ${statKey} card preview:`, error);
+                    renderDashboardStatPreview(statKey, [], 0, error);
+                }
+            }));
+        }
+
         /**
          * Initialize the dashboard
          */
@@ -823,6 +946,8 @@
 
                 // Setup region context
                 await setupRegionContext();
+
+                setupDashboardStatCards();
 
                 // Setup month selector
                 setupMonthSelector();
@@ -1019,6 +1144,7 @@
                     // Load hardware data in parallel for speed
                     await Promise.all([
                         loadStats(),
+                        loadDashboardStatPreviews(),
                         loadCharts(),
                         loadAcquisitionTrends(),
                         loadHeatmap(),
@@ -3191,6 +3317,11 @@
         };
 
         // Global functions
+        window.openDashboardStat = function (statKey) {
+            const config = DASHBOARD_STAT_CONFIG[statKey];
+            if (config?.route) window.location.href = config.route;
+        };
+
         window.showAlertDetail = async function (type) {
             const modal = document.getElementById('alert-detail-modal');
             const title = document.getElementById('alert-detail-title');

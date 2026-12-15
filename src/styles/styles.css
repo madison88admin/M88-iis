@@ -302,6 +302,102 @@ body {
     overflow: hidden;
 }
 
+.dashboard-stat-card {
+    cursor: pointer;
+    overflow: visible;
+    transition: transform 0.15s ease, box-shadow 0.15s ease;
+}
+
+.dashboard-stat-card:hover,
+.dashboard-stat-card:focus-visible {
+    transform: translateY(-2px);
+    box-shadow: 0 12px 24px rgba(15, 23, 42, 0.28);
+    outline: none;
+    z-index: 20;
+}
+
+.dashboard-stat-preview {
+    position: absolute;
+    top: calc(100% - 0.5rem);
+    left: 0;
+    right: 0;
+    z-index: 30;
+    padding: 0.75rem;
+    border: 1px solid rgba(148, 163, 184, 0.35);
+    border-radius: 0.75rem;
+    background: #0f172a;
+    box-shadow: 0 16px 32px rgba(15, 23, 42, 0.45);
+    opacity: 0;
+    visibility: hidden;
+    pointer-events: none;
+    transform: translateY(-0.35rem);
+    transition: opacity 0.15s ease, transform 0.15s ease, visibility 0.15s ease;
+}
+
+.dashboard-stat-card:hover .dashboard-stat-preview,
+.dashboard-stat-card:focus-visible .dashboard-stat-preview {
+    opacity: 1;
+    visibility: visible;
+    pointer-events: auto;
+    transform: translateY(0);
+}
+
+.dashboard-stat-preview-header {
+    display: flex;
+    justify-content: space-between;
+    gap: 0.75rem;
+    margin-bottom: 0.5rem;
+    color: #cbd5e1;
+    font-size: 0.7rem;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+}
+
+.dashboard-stat-preview-list {
+    display: grid;
+    gap: 0.4rem;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.dashboard-stat-preview-item {
+    min-width: 0;
+    padding-bottom: 0.4rem;
+    border-bottom: 1px solid rgba(71, 85, 105, 0.55);
+}
+
+.dashboard-stat-preview-item:last-child {
+    padding-bottom: 0;
+    border-bottom: 0;
+}
+
+.dashboard-stat-preview-name,
+.dashboard-stat-preview-meta {
+    display: block;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.dashboard-stat-preview-name {
+    color: #f8fafc;
+    font-size: 0.75rem;
+    font-weight: 600;
+}
+
+.dashboard-stat-preview-meta {
+    margin-top: 0.1rem;
+    color: #94a3b8;
+    font-size: 0.68rem;
+}
+
+.dashboard-stat-preview-empty {
+    color: #94a3b8;
+    font-size: 0.75rem;
+}
+
 .stat-card::before {
     content: '';
     position: absolute;
