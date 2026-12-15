@@ -2890,14 +2890,6 @@
                             }
                         }
 
-                        // Update notes on existing asset from CSV if provided
-                        if (row._existingAssetId && row.mapped?.notes) {
-                            await supabase
-                                .from('assets')
-                                .update({ notes: row.mapped.notes })
-                                .eq('id', row._existingAssetId);
-                        }
-
                         // Handle reassignment: return from current employee first
                         if (row._action === 'reassign' && row._currentAssignmentId) {
                             const unResult = await Assignments.unassign(row._currentAssignmentId, 'Reassigned via import');
@@ -2909,13 +2901,13 @@
 
                         // Handle overwrite of existing assignment (same employee)
                         if (row._action === 'already_assigned' && row._currentAssignmentId) {
-                            // Update asset notes if provided
-                            if (row.mapped?.notes && row._existingAssetId) {
-                                const { error: assetNotesError } = await supabase
-                                    .from('assets')
+                            // Update assignment notes if provided
+                            if (row.mapped?.notes) {
+                                const { error: assignmentNotesError } = await supabase
+                                    .from('asset_assignments')
                                     .update({ notes: row.mapped.notes })
-                                    .eq('id', row._existingAssetId);
-                                if (assetNotesError) throw new Error('Failed to update asset notes: ' + assetNotesError.message);
+                                    .eq('id', row._currentAssignmentId);
+                                if (assignmentNotesError) throw new Error('Failed to update assignment notes: ' + assignmentNotesError.message);
                             }
                             // Update assignment date if provided
                             if (row.assignmentData.assigned_date) {
@@ -2936,20 +2928,10 @@
                             continue;
                         }
 
-                        // For new / new_asset / new_employee / new_both / reassign: create assignment
-                        // Make sure asset is available before assigning
-                        if (row._action !== 'reassign') {
-                            // For non-reassign cases, the asset might not be 'available' 
-                            const { data: assetCheck } = await supabase.from('assets').select('status').eq('id', assetId).single();
-                            if (assetCheck && assetCheck.status !== 'available') {
-                                await supabase.from('assets').update({ status: 'available' }).eq('id', assetId);
-                            }
-                        }
-
                         const assignResult = await Assignments.assign({
                             assetId,
                             employeeId,
-                            notes: 'Imported via bulk assignment',
+                            notes: row.mapped?.notes || 'Imported via bulk assignment',
                             assignedBy: currentUser.id,
                             assignedDate: row.assignmentData?.assigned_date || null
                         });

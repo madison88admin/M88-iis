@@ -498,7 +498,7 @@ const Assets = {
             };
             
             for (const asset of assets) {
-                const { _existingId, ...assetData } = asset; // strip internal flag
+                const { _existingId, _requestedStatus, ...assetData } = asset; // strip internal flags
                 let result;
                 if (_existingId) {
                     // Overwrite: update the existing record
@@ -508,6 +508,13 @@ const Assets = {
                     result = await this.update(_existingId, assetData);
                 } else {
                     result = await this.create(assetData);
+                }
+
+                // Inventory imports may request a non-assignment status for a
+                // newly created or unassigned asset. Assigned state is managed
+                // by the assignment workflow and is never set here directly.
+                if (result.success && _requestedStatus && _requestedStatus !== 'assigned' && result.data.status !== _requestedStatus) {
+                    result = await this.updateStatus(result.data.id, _requestedStatus);
                 }
                 if (result.success) {
                     results.success++;

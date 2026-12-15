@@ -99,6 +99,14 @@ const Import = {
         return mapped;
     },
 
+    _normalizeLookupValue(value) {
+        return String(value || '')
+            .normalize('NFKD')
+            .replace(/[\u0300-\u036f]/g, '')
+            .replace(/[^a-z0-9]/gi, '')
+            .toLowerCase();
+    },
+
     // Asset column aliases
     _assetColumnMap: {
         name: ['name', 'asset name', 'asset_name'],
@@ -107,10 +115,12 @@ const Import = {
         category: ['category', 'type', 'asset type', 'category_name'],
         brand: ['brand', 'manufacturer', 'make'],
         model: ['model', 'model name', 'model no', 'model no.'],
-        purchase_date: ['purchase_date', 'purchase date', 'date purchased', 'purchasedate', 'date_purchased'],
-        purchase_cost: ['purchase_cost', 'cost', 'price', 'purchase cost'],
+        purchase_date: ['purchase_date', 'purchase date', 'date purchased', 'purchasedate', 'date_purchased', 'purchased_date'],
+        purchase_cost: ['purchase_cost', 'purchased_cost', 'cost', 'price', 'purchase cost'],
         vendor: ['vendor', 'supplier', 'seller'],
         warranty_end_date: ['warranty_end_date', 'warranty end', 'warranty', 'warranty date', 'warranty_end'],
+        status: ['status', 'asset status', 'asset_status'],
+        refresh_date: ['refresh_date', 'refresh date'],
         department: ['department', 'dept', 'department_name'],
         location: ['location', 'loc', 'site'],
         specifications: ['specifications', 'specs', 'spec'],
@@ -188,12 +198,18 @@ const Import = {
         // Fetch existing serial numbers for duplicate checking
         const { data: existingAssets } = await supabase
             .from('assets')
-            .select('id, serial_number, name, asset_tag, brand, model');
+            .select('id, serial_number, name, asset_tag, brand, model, status');
 
         const existingSerialMap = {};
         (existingAssets || []).forEach(a => {
             if (a.serial_number) existingSerialMap[a.serial_number.toLowerCase()] = a;
         });
+
+        const { data: activeAssignments } = await supabase
+            .from('asset_assignments')
+            .select('asset_id')
+            .is('returned_date', null);
+        const activeAssetIds = new Set((activeAssignments || []).map(a => a.asset_id));
 
         const rows = [];
         const seenSerials = {};
@@ -219,6 +235,19 @@ const Import = {
                 r.errors.push('Missing serial number');
                 r.status = 'error';
                 r.selected = false;
+            }
+
+            // Assignment state is authoritative. An "assigned" inventory status
+            // is reconciled by Assignment Import; other valid statuses can be
+            // applied only when the asset has no active assignment.
+            const requestedStatus = mapped.status ? mapped.status.toLowerCase().trim().replace(/\s+/g, '_') : null;
+            const validStatuses = ['available', 'assigned', 'under_repair', 'lost', 'damaged', 'decommissioned'];
+            if (requestedStatus && !validStatuses.includes(requestedStatus)) {
+                r.errors.push('Invalid asset status: ' + mapped.status);
+                r.status = 'error';
+                r.selected = false;
+            } else if (requestedStatus === 'assigned') {
+                r.warnings.push('Assigned status will be reconciled through Assignment Import');
             }
 
             // --- Category ---
@@ -274,6 +303,13 @@ const Import = {
                 }
             }
 
+            const matchedAsset = mapped.serial_number ? existingSerialMap[mapped.serial_number.toLowerCase()] : null;
+            let requestedStatusForImport = requestedStatus && requestedStatus !== 'assigned' ? requestedStatus : null;
+            if (requestedStatusForImport && matchedAsset && activeAssetIds.has(matchedAsset.id)) {
+                r.warnings.push('Existing active assignment is authoritative; inventory status will be preserved');
+                requestedStatusForImport = null;
+            }
+
             // --- Build DB-ready record ---
             r.dbRecord = {
                 name: mapped.name || '',
@@ -282,6 +318,7 @@ const Import = {
                 brand: mapped.brand || '',
                 model: mapped.model || '',
                 status: 'available',
+                _requestedStatus: requestedStatusForImport,
                 category_id: categoryId,
                 location_id: locationId,
                 department_id: departmentId,
@@ -289,7 +326,11 @@ const Import = {
                 // numbers. Normalize them before sending to Postgres.
                 purchase_date: mapped.purchase_date ? this.parseDate(mapped.purchase_date) : null,
                 purchase_cost: mapped.purchase_cost || null,
-                warranty_end_date: mapped.warranty_end_date ? this.parseDate(mapped.warranty_end_date) : null,
+                // The database column is warranty_expiry; warranty_end_date is
+                // only the import/export label used by the UI.
+                warranty_expiry: mapped.warranty_end_date ? this.parseDate(mapped.warranty_end_date) : null,
+                vendor: mapped.vendor || null,
+                refresh_date: mapped.refresh_date ? this.parseDate(mapped.refresh_date) : null,
                 specifications: mapped.specifications || null,
                 notes: mapped.notes || null
             };
@@ -485,8 +526,14 @@ const Import = {
             .select('id, employee_id, full_name, email, position, is_active');
 
         const empIdMap = {};
+        const empNameMap = {};
         (existingEmployees || []).forEach(e => {
             if (e.employee_id) empIdMap[e.employee_id.toLowerCase()] = e;
+            const nameKey = this._normalizeLookupValue(e.full_name);
+            if (nameKey) {
+                if (!empNameMap[nameKey]) empNameMap[nameKey] = [];
+                empNameMap[nameKey].push(e);
+            }
         });
 
         // Fetch active assignments
@@ -521,18 +568,35 @@ const Import = {
                 assetDbRecord: null,
                 employeeDbRecord: null,
                 assignmentData: {
-                    assigned_date: mapped.assigned_date ? this.parseDate(mapped.assigned_date) || new Date().toISOString().split('T')[0] : new Date().toISOString().split('T')[0]
+                    // Preserve existing assignment dates when the source report
+                    // does not provide one. New assignments still receive the
+                    // normal database/app default when created.
+                    assigned_date: mapped.assigned_date ? this.parseDate(mapped.assigned_date) : null
                 }
             };
 
             // --- Required fields ---
+            // The Manila inventory report identifies assignees by name and
+            // leaves Employee_ID blank. Resolve unique existing names to their
+            // employee IDs; never invent an ID for an unknown or ambiguous name.
+            if (!mapped.employee_id && mapped.full_name) {
+                const nameMatches = empNameMap[this._normalizeLookupValue(mapped.full_name)] || [];
+                if (nameMatches.length === 1) {
+                    mapped.employee_id = nameMatches[0].employee_id;
+                    r.warnings.push('Employee ID resolved from Full Name: ' + mapped.employee_id);
+                } else if (nameMatches.length > 1) {
+                    r.errors.push('Employee name matches multiple employees; provide Employee ID');
+                    r.status = 'error';
+                    r.selected = false;
+                }
+            }
             if (!mapped.serial_number) {
                 r.errors.push('Missing serial number');
                 r.status = 'error';
                 r.selected = false;
             }
             if (!mapped.employee_id) {
-                r.errors.push('Missing employee ID');
+                r.errors.push(mapped.full_name ? 'Employee name not found; provide Employee ID for a new employee' : 'Missing employee ID');
                 if (r.status !== 'error') { r.status = 'error'; r.selected = false; }
             }
 
@@ -590,8 +654,21 @@ const Import = {
 
             if (existingAsset) {
                 r.existingAsset = existingAsset;
-                if (existingAsset.status === 'decommissioned') {
-                    r.warnings.push('Asset is decommissioned \u2014 will be set to "assigned" if selected');
+                if (['under_repair', 'lost', 'damaged', 'decommissioned'].includes(existingAsset.status)) {
+                    r.errors.push('Asset status is "' + existingAsset.status + '" \u2014 resolve the asset status before assigning it');
+                    r.status = 'error';
+                    r.selected = false;
+                    rows.push(r);
+                    continue;
+                }
+                const assetDetailsDiffer = [
+                    ['asset_name', existingAsset.name],
+                    ['asset_tag', existingAsset.asset_tag],
+                    ['brand', existingAsset.brand],
+                    ['model', existingAsset.model]
+                ].some(([field, currentValue]) => mapped[field] && String(mapped[field]).toLowerCase() !== String(currentValue || '').toLowerCase());
+                if (assetDetailsDiffer) {
+                    r.warnings.push('Asset details differ from the existing record; the asset master record will not be overwritten by assignment import');
                 }
             } else {
                 needsCreateAsset = true;
@@ -605,6 +682,7 @@ const Import = {
                     category_id: categoryId,
                     department_id: departmentId,
                     location_id: locationId,
+                    vendor: mapped.vendor || null,
                     notes: mapped.notes || null
                 };
             }
@@ -617,6 +695,14 @@ const Import = {
                 r.existingEmployee = existingEmployee;
                 if (!existingEmployee.is_active) {
                     r.warnings.push('Employee is inactive \u2014 will still be assigned if selected');
+                }
+                const employeeDetailsDiffer = [
+                    ['full_name', existingEmployee.full_name],
+                    ['email', existingEmployee.email],
+                    ['position', existingEmployee.position]
+                ].some(([field, currentValue]) => mapped[field] && String(mapped[field]).toLowerCase() !== String(currentValue || '').toLowerCase());
+                if (employeeDetailsDiffer) {
+                    r.warnings.push('Employee details differ from the existing record; the employee master record will not be overwritten by assignment import');
                 }
             } else {
                 needsCreateEmployee = true;
@@ -666,7 +752,11 @@ const Import = {
                     }
                 } else {
                     if (existingAsset.status !== 'available') {
-                        r.warnings.push('Asset status is "' + existingAsset.status + '" \u2014 will be changed to "assigned"');
+                        r.errors.push('Asset status is "' + existingAsset.status + '" \u2014 it must be Available before it can be assigned');
+                        r.status = 'error';
+                        r.selected = false;
+                        rows.push(r);
+                        continue;
                     }
                     r.status = 'new';
                 }
@@ -1163,9 +1253,9 @@ const Import = {
 
         const columns = isAssignments ? [
             { name: 'Serial_Number', required: true, aliases: 'serial_number, serial, sn' },
-            { name: 'Category', required: true, aliases: 'category, type, asset type' },
+            { name: 'Category', required: false, aliases: 'category, type, asset type' },
             { name: 'Employee_ID', required: true, aliases: 'employee_id, emp_id' },
-            { name: 'Full_Name', required: true, aliases: 'full_name, name, assigned_to' },
+            { name: 'Full_Name', required: false, aliases: 'full_name, name, assigned_to' },
             { name: 'Brand', required: false, aliases: 'brand, manufacturer, make' },
             { name: 'Model', required: false, aliases: 'model, model name' },
             { name: 'Asset_Tag', required: false, aliases: 'asset_tag, tag' },
@@ -1184,6 +1274,7 @@ const Import = {
             { name: 'Purchase_Date', required: false, aliases: 'purchase_date, date purchased' },
             { name: 'Vendor', required: false, aliases: 'vendor, supplier' },
             { name: 'Warranty_End', required: false, aliases: 'warranty_end_date, warranty end' },
+            { name: 'Status', required: false, aliases: 'status, asset status' },
             { name: 'Department', required: false, aliases: 'department, dept' },
             { name: 'Notes', required: false, aliases: 'notes, remarks, comments' }
         ] : [
@@ -1208,7 +1299,7 @@ const Import = {
             'Category must exist in the system before import',
             'Serial numbers should be unique',
             'Dates should be in format: YYYY-MM-DD or MM/DD/YYYY',
-            'All imported assets will have "Available" status',
+            'Assigned status is reconciled through Assignment Import; other statuses apply only when no active assignment exists',
             'Department names must match existing departments (optional)'
         ] : [
             'Employee IDs should be unique',
@@ -1557,6 +1648,7 @@ const Import = {
                 { field: 'purchase_cost', label: 'Purchase Cost', required: false },
                 { field: 'vendor', label: 'Vendor', required: false },
                 { field: 'warranty_end_date', label: 'Warranty End Date', required: false },
+                { field: 'status', label: 'Status', required: false },
                 { field: 'department', label: 'Department', required: false },
                 { field: 'specifications', label: 'Specifications', required: false },
                 { field: 'notes', label: 'Notes', required: false }
@@ -1576,8 +1668,8 @@ const Import = {
             return [
                 { field: 'serial_number', label: 'Serial Number', required: true },
                 { field: 'employee_id', label: 'Employee ID', required: true },
-                { field: 'category', label: 'Category', required: true },
-                { field: 'full_name', label: 'Full Name', required: true },
+                { field: 'category', label: 'Category', required: false },
+                { field: 'full_name', label: 'Full Name', required: false },
                 { field: 'asset_name', label: 'Asset Name', required: false },
                 { field: 'asset_tag', label: 'Asset Tag', required: false },
                 { field: 'brand', label: 'Brand', required: false },
@@ -1653,11 +1745,16 @@ const Import = {
                         // Overwrite existing
                         const updateData = { ...r.dbRecord };
                         delete updateData._existingId;
+                        delete updateData._requestedStatus;
                         // Inventory imports must not make actively assigned
                         // assets available; assignment status is authoritative.
                         delete updateData.status;
                         const { error } = await supabase.from('assets').update(updateData).eq('id', r.existingRecord.id);
                         if (error) throw new Error(error.message);
+                        if (r.dbRecord._requestedStatus && r.dbRecord._requestedStatus !== 'assigned') {
+                            const statusResult = await Assets.updateStatus(r.existingRecord.id, r.dbRecord._requestedStatus);
+                            if (!statusResult.success) throw new Error(statusResult.error);
+                        }
                         result.updated++;
                     } else if (r.status === 'new') {
                         const regionId = currentUser.region_id || null;
@@ -1668,6 +1765,10 @@ const Import = {
                             logged_by: currentUser.id || null
                         });
                         if (!createResult.success) throw new Error(createResult.error);
+                        if (r.dbRecord._requestedStatus && r.dbRecord._requestedStatus !== 'assigned') {
+                            const statusResult = await Assets.updateStatus(createResult.data.id, r.dbRecord._requestedStatus);
+                            if (!statusResult.success) throw new Error(statusResult.error);
+                        }
                         result.imported++;
                     } else {
                         result.skipped++;
@@ -1757,14 +1858,21 @@ const Import = {
 
                     // Handle reassignment
                     if (r.status === 'reassign' && r.currentAssignment?.id) {
-                        await Assignments.unassign(r.currentAssignment.id, 'Reassigned via basic import');
+                        const unassignResult = await Assignments.unassign(r.currentAssignment.id, 'Reassigned via basic import');
+                        if (!unassignResult.success) {
+                            throw new Error('Failed to unassign current asset: ' + unassignResult.error);
+                        }
                         result.updated++;
                     }
 
                     // Handle already assigned (update)
                     if (r.status === 'already_assigned' && r.currentAssignment?.id) {
-                        if (r.mapped?.notes && r.existingAsset?.id) {
-                            await supabase.from('assets').update({ notes: r.mapped.notes }).eq('id', r.existingAsset.id);
+                        if (r.mapped?.notes) {
+                            const { error: notesError } = await supabase
+                                .from('asset_assignments')
+                                .update({ notes: r.mapped.notes })
+                                .eq('id', r.currentAssignment.id);
+                            if (notesError) throw new Error('Failed to update assignment notes: ' + notesError.message);
                         }
                         if (r.assignmentData?.assigned_date) {
                             await supabase.from('asset_assignments').update({ assigned_date: r.assignmentData.assigned_date }).eq('id', r.currentAssignment.id);
@@ -1776,19 +1884,11 @@ const Import = {
                         continue;
                     }
 
-                    // For new assignments, ensure asset is available
-                    if (r.status !== 'reassign') {
-                        const { data: assetCheck } = await supabase.from('assets').select('status').eq('id', assetId).single();
-                        if (assetCheck && assetCheck.status !== 'available') {
-                            await supabase.from('assets').update({ status: 'available' }).eq('id', assetId);
-                        }
-                    }
-
                     // Create assignment
                     const assignResult = await Assignments.assign({
                         assetId,
                         employeeId,
-                        notes: 'Imported via basic import',
+                        notes: r.mapped?.notes || 'Imported via basic import',
                         assignedBy: currentUser.id,
                         assignedDate: r.assignmentData?.assigned_date || null
                     });
