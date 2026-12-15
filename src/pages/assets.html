@@ -413,6 +413,14 @@
                                 assets must be marked as Available</p>
                         </div>
 
+                        <!-- Assigned Employee (edit only) -->
+                        <div id="assigned-employee-group" class="form-group hidden">
+                            <label class="form-label" for="asset-assigned-employee">Assigned Employee</label>
+                            <input type="text" id="asset-assigned-employee"
+                                class="form-input bg-slate-700 cursor-not-allowed" readonly>
+                            <p class="text-xs text-slate-400 mt-1">Managed from the Assignments tab</p>
+                        </div>
+
                         <!-- Purchase Date -->
                         <div class="form-group">
                             <label class="form-label" for="asset-purchase-date">Purchase Date</label>
@@ -953,6 +961,8 @@
         window.openAssetModal = function (assetId = null) {
             document.getElementById('asset-form').reset();
             document.getElementById('asset-id').value = '';
+            document.getElementById('assigned-employee-group').classList.add('hidden');
+            document.getElementById('asset-assigned-employee').value = '';
             originalAssetStatus = null; // Reset for new asset
             window.currentAssetCategory = '';
 
@@ -999,7 +1009,7 @@
         window.editAsset = async function (id) {
             try {
                 const { data: asset, error } = await supabase
-                    .from('assets')
+                    .from('v_assets_full')
                     .select('*')
                     .eq('id', id)
                     .single();
@@ -1046,6 +1056,8 @@
                 document.getElementById('asset-model').value = asset.model || '';
                 document.getElementById('asset-serial').value = asset.serial_number || '';
                 document.getElementById('asset-status').value = asset.status || 'available';
+                document.getElementById('asset-assigned-employee').value = asset.assigned_to_name || 'Unassigned';
+                document.getElementById('assigned-employee-group').classList.remove('hidden');
                 document.getElementById('asset-purchase-date').value = asset.purchase_date || '';
                 document.getElementById('asset-purchase-cost').value = asset.purchase_cost || '';
                 document.getElementById('asset-warranty').value = asset.warranty_expiry || '';
