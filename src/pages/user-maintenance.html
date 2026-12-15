@@ -221,6 +221,10 @@
                         <p class="text-sm text-slate-400" id="edit-user-display-email">-</p>
                     </div>
                     <div class="form-group">
+                        <label class="form-label" for="edit-user-full-name">Full Name *</label>
+                        <input type="text" id="edit-user-full-name" class="form-input" maxlength="100" required>
+                    </div>
+                    <div class="form-group">
                         <label class="form-label">Roles</label>
                         <div class="flex flex-wrap gap-4 mt-2">
                             <label class="flex items-center gap-2 cursor-pointer">
@@ -769,6 +773,7 @@
             document.getElementById('edit-user-id').value = userId;
             document.getElementById('edit-user-display-name').textContent = user.full_name || '-';
             document.getElementById('edit-user-display-email').textContent = user.email || '-';
+            document.getElementById('edit-user-full-name').value = user.full_name || '';
 
             // Set role checkboxes - reset disabled state first, then set checked
             ['executive', 'admin', 'it_staff', 'viewer'].forEach(role => {
@@ -885,6 +890,12 @@
             e.preventDefault();
 
             const userId = document.getElementById('edit-user-id').value;
+            const fullName = document.getElementById('edit-user-full-name').value.trim();
+
+            if (!fullName) {
+                showToast('Please enter the user\'s full name', 'error');
+                return;
+            }
 
             // Get selected roles
             const selectedRoles = Array.from(document.querySelectorAll('input[name="edit-role"]:checked')).map(cb => cb.value);
@@ -925,6 +936,7 @@
                 const { error: profileError } = await supabase
                     .from('user_profiles')
                     .update({
+                        full_name: fullName,
                         role: primaryRole,
                         region_id: selectedRegions.length > 0 ? selectedRegions[0] : null,
                         is_active: isActive
@@ -968,12 +980,18 @@
                 await Audit.log({
                     action: 'UPDATE',
                     actionCategory: Audit.CATEGORIES?.USER_MANAGEMENT || 'USER_MANAGEMENT',
-                    description: `Updated user: ${oldUser.full_name || oldUser.email} — roles: ${selectedRoles.join(', ')}`,
+                    description: `Updated user: ${oldUser.full_name || oldUser.email} — name: ${fullName}; roles: ${selectedRoles.join(', ')}`,
                     tableName: 'user_profiles',
                     recordId: userId,
-                    oldValues: { roles: oldRoleList, regions: oldRegionList, is_active: oldUser.is_active },
-                    newValues: { roles: selectedRoles, regions: selectedRegions, is_active: isActive }
+                    oldValues: { full_name: oldUser.full_name, roles: oldRoleList, regions: oldRegionList, is_active: oldUser.is_active },
+                    newValues: { full_name: fullName, roles: selectedRoles, regions: selectedRegions, is_active: isActive }
                 });
+
+                if (currentUser.id === userId) {
+                    currentUser.full_name = fullName;
+                    document.getElementById('user-name').textContent = fullName;
+                    document.getElementById('user-initials').textContent = fullName.split(' ').map(n => n[0]).join('').slice(0, 2).toUpperCase();
+                }
 
                 showToast('User updated successfully', 'success');
                 closeEditUserModal();
