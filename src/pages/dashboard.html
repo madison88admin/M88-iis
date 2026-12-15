@@ -706,6 +706,29 @@
         </div>
     </div>
 
+    <!-- Dashboard Detail Drawer -->
+    <div id="dashboard-detail-drawer" class="dashboard-detail-drawer hidden" role="dialog" aria-modal="true"
+        aria-labelledby="dashboard-detail-title" onclick="closeDashboardDetail()">
+        <aside class="dashboard-detail-panel" onclick="event.stopPropagation()">
+            <div class="modal-header">
+                <h3 class="modal-title" id="dashboard-detail-title">Details</h3>
+                <button type="button" onclick="closeDashboardDetail()" class="text-slate-400 hover:text-white"
+                    aria-label="Close details">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                            d="M6 18L18 6M6 6l12 12" />
+                    </svg>
+                </button>
+            </div>
+            <div id="dashboard-detail-body" class="dashboard-detail-body">
+                <div class="text-center py-8 text-slate-400">
+                    <div class="spinner mx-auto mb-3"></div>
+                    Loading...
+                </div>
+            </div>
+        </aside>
+    </div>
+
     <!-- =============================================
          SCRIPTS
          ============================================= -->
@@ -833,6 +856,21 @@
             })[character]);
         }
 
+        function bindDashboardPreviewDetails(container) {
+            container?.querySelectorAll('.dashboard-stat-preview-button').forEach(button => {
+                button.addEventListener('click', event => {
+                    event.stopPropagation();
+                    const detailType = button.dataset.dashboardDetailType;
+                    const detailId = button.dataset.dashboardDetailId;
+                    if (detailType === 'asset') {
+                        window.openDashboardAssetDetail(detailId);
+                    } else {
+                        window.openDashboardSoftwareDetail(detailType, detailId);
+                    }
+                });
+            });
+        }
+
         function setupDashboardStatCards() {
             document.querySelectorAll('.dashboard-stat-card').forEach(card => {
                 const statKey = card.dataset.statKey;
@@ -882,8 +920,13 @@
 
                 return `
                     <li class="dashboard-stat-preview-item">
-                        <span class="dashboard-stat-preview-name">${escapeDashboardHtml(asset.name || 'Unnamed asset')}</span>
-                        <span class="dashboard-stat-preview-meta">${escapeDashboardHtml(secondary)}</span>
+                        <button type="button" class="dashboard-stat-preview-button"
+                            data-dashboard-detail-type="asset"
+                            data-dashboard-detail-id="${escapeDashboardHtml(asset.id)}"
+                            aria-label="View ${escapeDashboardHtml(asset.name || 'asset')} details">
+                            <span class="dashboard-stat-preview-name">${escapeDashboardHtml(asset.name || 'Unnamed asset')}</span>
+                            <span class="dashboard-stat-preview-meta">${escapeDashboardHtml(secondary)}</span>
+                        </button>
                     </li>
                 `;
             }).join('');
@@ -898,6 +941,7 @@
                     : '<p class="dashboard-stat-preview-empty">No assets in this group.</p>'}
                 ${count > list.length ? `<p class="dashboard-stat-preview-empty mt-2">Showing ${list.length} latest · click to view all</p>` : ''}
             `;
+            bindDashboardPreviewDetails(container);
         }
 
         async function loadDashboardStatPreviews() {
@@ -935,8 +979,13 @@
             const list = items || [];
             const rows = list.map(item => `
                 <li class="dashboard-stat-preview-item">
-                    <span class="dashboard-stat-preview-name">${escapeDashboardHtml(item.name || 'Unnamed product')}</span>
-                    <span class="dashboard-stat-preview-meta">${escapeDashboardHtml(item.meta || '')}</span>
+                    <button type="button" class="dashboard-stat-preview-button"
+                        data-dashboard-detail-type="${escapeDashboardHtml(item.detailType)}"
+                        data-dashboard-detail-id="${escapeDashboardHtml(item.detailId)}"
+                        aria-label="View ${escapeDashboardHtml(item.name || 'product')} details">
+                        <span class="dashboard-stat-preview-name">${escapeDashboardHtml(item.name || 'Unnamed product')}</span>
+                        <span class="dashboard-stat-preview-meta">${escapeDashboardHtml(item.meta || '')}</span>
+                    </button>
                 </li>
             `).join('');
 
@@ -950,6 +999,7 @@
                     : '<p class="dashboard-stat-preview-empty">No records in this group.</p>'}
                 ${count > list.length ? `<p class="dashboard-stat-preview-empty mt-2">Showing ${list.length} latest · click to view all</p>` : ''}
             `;
+            bindDashboardPreviewDetails(container);
         }
 
         async function loadSoftwareStatPreviews() {
@@ -978,7 +1028,9 @@
                     if (!license.category_id || productMap.has(license.category_id)) return;
                     productMap.set(license.category_id, {
                         name: license.category?.name || 'Unnamed product',
-                        meta: 'Active product'
+                        meta: 'Active product',
+                        detailType: 'software-category',
+                        detailId: license.category_id
                     });
                 });
                 renderSoftwareStatPreview('total', Array.from(productMap.values()).slice(0, 5), productMap.size);
@@ -1003,7 +1055,9 @@
                         const employeeId = assignment.employee?.employee_id ? ` (${assignment.employee.employee_id})` : '';
                         return {
                             name: license?.category?.name || 'Unnamed product',
-                            meta: `${employee}${employeeId}`
+                            meta: `${employee}${employeeId}`,
+                            detailType: 'software-license',
+                            detailId: assignment.license_id
                         };
                     });
                     renderSoftwareStatPreview('active', assignmentItems, assignmentCount || 0);
@@ -1024,7 +1078,9 @@
 
                 const mapExpiryItems = list => list.slice(0, 5).map(license => ({
                     name: license.category?.name || 'Unnamed product',
-                    meta: `Expires ${new Date(license.expiry_date).toLocaleDateString('en-US', { month: 'short', day: '2-digit', year: 'numeric' })}`
+                    meta: `Expires ${new Date(license.expiry_date).toLocaleDateString('en-US', { month: 'short', day: '2-digit', year: 'numeric' })}`,
+                    detailType: 'software-license',
+                    detailId: license.id
                 }));
 
                 renderSoftwareStatPreview('expiring', mapExpiryItems(expiringRows), expiringRows.length);
@@ -3481,6 +3537,155 @@
         window.openSoftwareStat = function (statKey) {
             const config = SOFTWARE_STAT_CONFIG[statKey];
             if (config?.route) window.location.href = config.route;
+        };
+
+        function dashboardDetailField(label, value) {
+            return `
+                <div>
+                    <p class="dashboard-detail-label">${escapeDashboardHtml(label)}</p>
+                    <p class="dashboard-detail-value">${escapeDashboardHtml(value || '-')}</p>
+                </div>
+            `;
+        }
+
+        function showDashboardDetailLoading(title = 'Details') {
+            document.getElementById('dashboard-detail-title').textContent = title;
+            document.getElementById('dashboard-detail-body').innerHTML = `
+                <div class="text-center py-8 text-slate-400">
+                    <div class="spinner mx-auto mb-3"></div>
+                    Loading...
+                </div>
+            `;
+            document.getElementById('dashboard-detail-drawer').classList.remove('hidden');
+        }
+
+        window.openDashboardAssetDetail = async function (assetId) {
+            showDashboardDetailLoading('Asset Details');
+            const body = document.getElementById('dashboard-detail-body');
+
+            try {
+                const { data: asset, error } = await supabase
+                    .from('v_assets_full')
+                    .select('*')
+                    .eq('id', assetId)
+                    .single();
+                if (error) throw error;
+
+                document.getElementById('dashboard-detail-title').textContent = asset.name || 'Asset Details';
+                const status = asset.status?.replace('_', ' ').replace(/\b\w/g, letter => letter.toUpperCase()) || '-';
+                body.innerHTML = `
+                    <p class="text-sm text-slate-400 mb-4">${escapeDashboardHtml(asset.asset_tag || 'IT equipment')}</p>
+                    <section class="dashboard-detail-section">
+                        <h4 class="dashboard-detail-section-title">Asset Information</h4>
+                        <div class="dashboard-detail-grid">
+                            ${dashboardDetailField('Category', asset.category_name)}
+                            ${dashboardDetailField('Status', status)}
+                            ${dashboardDetailField('Serial Number', asset.serial_number)}
+                            ${dashboardDetailField('Brand / Model', [asset.brand, asset.model].filter(Boolean).join(' ') || '-')}
+                            ${dashboardDetailField('Location', asset.location_name)}
+                            ${dashboardDetailField('Department', asset.department_name)}
+                        </div>
+                    </section>
+                    <section class="dashboard-detail-section">
+                        <h4 class="dashboard-detail-section-title">Assignment</h4>
+                        <div class="dashboard-detail-grid">
+                            ${dashboardDetailField('Assigned Employee', asset.assigned_to_name || 'Unassigned')}
+                            ${dashboardDetailField('Assigned Date', asset.assigned_date ? new Date(asset.assigned_date).toLocaleDateString() : '-')}
+                        </div>
+                    </section>
+                    <section class="dashboard-detail-section">
+                        <h4 class="dashboard-detail-section-title">Lifecycle</h4>
+                        <div class="dashboard-detail-grid">
+                            ${dashboardDetailField('Purchase Date', asset.purchase_date ? new Date(asset.purchase_date).toLocaleDateString() : '-')}
+                            ${dashboardDetailField('Warranty Expiry', asset.warranty_expiry ? new Date(asset.warranty_expiry).toLocaleDateString() : '-')}
+                            ${dashboardDetailField('Refresh Date', asset.refresh_date ? new Date(asset.refresh_date).toLocaleDateString() : '-')}
+                            ${dashboardDetailField('Created', asset.created_at ? new Date(asset.created_at).toLocaleDateString() : '-')}
+                        </div>
+                    </section>
+                    <a class="btn btn-secondary w-full mt-4" href="assets.html?status=${encodeURIComponent(asset.status || '')}">
+                        Open Inventory
+                    </a>
+                `;
+            } catch (error) {
+                body.innerHTML = `<p class="text-center text-red-400 py-8">Failed to load asset details.</p>`;
+                console.error('Asset detail error:', error);
+            }
+        };
+
+        window.openDashboardSoftwareDetail = async function (detailType, detailId) {
+            showDashboardDetailLoading('Software Details');
+            const body = document.getElementById('dashboard-detail-body');
+
+            try {
+                let categoryName = 'Software Product';
+                let licenses = [];
+
+                if (detailType === 'software-category') {
+                    const [{ data: category, error: categoryError }, { data: categoryLicenses, error: licensesError }] = await Promise.all([
+                        supabase.from('software_categories').select('name, description, is_active').eq('id', detailId).single(),
+                        supabase.from('software_licenses')
+                            .select('id, license_key, key_type, expiry_date, is_active, cost, created_at, license_assignments:license_assignments(employee:employees(full_name, employee_id))')
+                            .eq('category_id', detailId)
+                            .order('created_at', { ascending: false })
+                            .limit(10)
+                    ]);
+                    if (categoryError) throw categoryError;
+                    if (licensesError) throw licensesError;
+                    categoryName = category?.name || categoryName;
+                    licenses = categoryLicenses || [];
+                } else {
+                    const { data: license, error } = await supabase
+                        .from('software_licenses')
+                        .select('id, license_key, key_type, expiry_date, is_active, cost, created_at, category:software_categories(name), license_assignments:license_assignments(employee:employees(full_name, employee_id))')
+                        .eq('id', detailId)
+                        .single();
+                    if (error) throw error;
+                    categoryName = license.category?.name || categoryName;
+                    licenses = [license];
+                }
+
+                document.getElementById('dashboard-detail-title').textContent = categoryName;
+                const assignmentNames = licenses.flatMap(license => (license.license_assignments || []).map(assignment => {
+                    const employee = assignment.employee?.full_name || 'Unassigned';
+                    return assignment.employee?.employee_id ? `${employee} (${assignment.employee.employee_id})` : employee;
+                }));
+
+                body.innerHTML = `
+                    <section class="dashboard-detail-section">
+                        <h4 class="dashboard-detail-section-title">Software Summary</h4>
+                        <div class="dashboard-detail-grid">
+                            ${dashboardDetailField('License Records', licenses.length)}
+                            ${dashboardDetailField('Assigned Employees', assignmentNames.length)}
+                        </div>
+                    </section>
+                    <section class="dashboard-detail-section">
+                        <h4 class="dashboard-detail-section-title">License Records</h4>
+                        <div class="grid gap-3">
+                            ${licenses.map(license => `
+                                <div class="rounded-lg border border-slate-700 bg-slate-800/70 p-3">
+                                    ${dashboardDetailField('License Key', license.license_key || 'Unkeyed license')}
+                                    <div class="dashboard-detail-grid mt-3">
+                                        ${dashboardDetailField('Type', license.key_type)}
+                                        ${dashboardDetailField('Status', license.is_active ? 'Active' : 'Inactive')}
+                                        ${dashboardDetailField('Expiry', license.expiry_date ? new Date(license.expiry_date).toLocaleDateString() : 'No expiry')}
+                                        ${dashboardDetailField('Assigned To', (license.license_assignments || []).map(assignment => assignment.employee?.full_name || 'Unassigned').join(', ') || 'Unassigned')}
+                                    </div>
+                                </div>
+                            `).join('') || '<p class="text-sm text-slate-400">No license records found.</p>'}
+                        </div>
+                    </section>
+                    <a class="btn btn-secondary w-full mt-4" href="software-licenses.html?status=active">
+                        Open Software Licenses
+                    </a>
+                `;
+            } catch (error) {
+                body.innerHTML = `<p class="text-center text-red-400 py-8">Failed to load software details.</p>`;
+                console.error('Software detail error:', error);
+            }
+        };
+
+        window.closeDashboardDetail = function () {
+            document.getElementById('dashboard-detail-drawer').classList.add('hidden');
         };
 
         window.showAlertDetail = async function (type) {

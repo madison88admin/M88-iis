@@ -393,9 +393,102 @@ body {
     font-size: 0.68rem;
 }
 
+.dashboard-stat-preview-button {
+    display: block;
+    width: 100%;
+    padding: 0;
+    border: 0;
+    background: transparent;
+    color: inherit;
+    cursor: pointer;
+    text-align: left;
+}
+
+.dashboard-stat-preview-button:hover .dashboard-stat-preview-name,
+.dashboard-stat-preview-button:focus-visible .dashboard-stat-preview-name {
+    color: #93c5fd;
+}
+
+.dashboard-stat-preview-button:focus-visible {
+    outline: 1px solid #60a5fa;
+    outline-offset: 2px;
+    border-radius: 0.25rem;
+}
+
 .dashboard-stat-preview-empty {
     color: #94a3b8;
     font-size: 0.75rem;
+}
+
+.dashboard-detail-drawer {
+    position: fixed;
+    inset: 0;
+    z-index: 80;
+    display: flex;
+    justify-content: flex-end;
+    background: rgba(2, 6, 23, 0.6);
+}
+
+.dashboard-detail-panel {
+    width: min(30rem, 100%);
+    max-width: 100%;
+    height: 100%;
+    overflow-y: auto;
+    background: #0f172a;
+    border-left: 1px solid #334155;
+    box-shadow: -16px 0 36px rgba(2, 6, 23, 0.35);
+    animation: dashboard-detail-slide-in 0.18s ease-out;
+}
+
+.dashboard-detail-body {
+    padding: 1.5rem;
+}
+
+.dashboard-detail-section {
+    padding: 1rem 0;
+    border-bottom: 1px solid #334155;
+}
+
+.dashboard-detail-section:last-child {
+    border-bottom: 0;
+}
+
+.dashboard-detail-section-title {
+    margin-bottom: 0.75rem;
+    color: #94a3b8;
+    font-size: 0.7rem;
+    font-weight: 700;
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+}
+
+.dashboard-detail-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0.75rem;
+}
+
+.dashboard-detail-label {
+    color: #94a3b8;
+    font-size: 0.7rem;
+}
+
+.dashboard-detail-value {
+    margin-top: 0.15rem;
+    color: #f8fafc;
+    font-size: 0.85rem;
+    overflow-wrap: anywhere;
+}
+
+@keyframes dashboard-detail-slide-in {
+    from { transform: translateX(100%); }
+    to { transform: translateX(0); }
+}
+
+@media (max-width: 640px) {
+    .dashboard-detail-grid {
+        grid-template-columns: 1fr;
+    }
 }
 
 .stat-card::before {
