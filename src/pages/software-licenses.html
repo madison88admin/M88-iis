@@ -326,6 +326,15 @@
             }
 
             await loadSoftwareCategories();
+
+            // Apply status filters coming from software dashboard stat-card links.
+            const statusParam = new URLSearchParams(window.location.search).get('status');
+            const validStatuses = ['active', 'expiring', 'expired', 'perpetual', 'inactive'];
+            if (validStatuses.includes(statusParam)) {
+                filterStatus = statusParam;
+                document.getElementById('filter-status').value = statusParam;
+            }
+
             await loadStats();
             await loadLicenses();
 

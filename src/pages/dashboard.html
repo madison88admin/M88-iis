@@ -522,7 +522,8 @@
                     <!-- Software Stats Cards -->
                     <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 mb-6">
                         <!-- Total Products -->
-                        <div class="stat-card bg-linear-to-br from-blue-600 to-blue-700">
+                        <div class="stat-card dashboard-stat-card software-stat-card bg-linear-to-br from-blue-600 to-blue-700"
+                            data-software-stat-key="total" role="button" tabindex="0" aria-label="View software products">
                             <div class="flex items-center justify-between">
                                 <div>
                                     <p class="text-blue-200 text-sm font-medium">Total Products</p>
@@ -537,10 +538,12 @@
                                 </div>
                             </div>
                             <p class="text-blue-200 text-xs mt-2">Software products tracked</p>
+                            <div class="dashboard-stat-preview" data-preview-container="software-total"></div>
                         </div>
 
                         <!-- Active Licenses -->
-                        <div class="stat-card bg-linear-to-br from-green-600 to-green-700">
+                        <div class="stat-card dashboard-stat-card software-stat-card bg-linear-to-br from-green-600 to-green-700"
+                            data-software-stat-key="active" role="button" tabindex="0" aria-label="View active software assignments">
                             <div class="flex items-center justify-between">
                                 <div>
                                     <p class="text-green-200 text-sm font-medium">Active</p>
@@ -555,10 +558,12 @@
                                 </div>
                             </div>
                             <p class="text-green-200 text-xs mt-2">Active employee assignments</p>
+                            <div class="dashboard-stat-preview" data-preview-container="software-active"></div>
                         </div>
 
                         <!-- Expiring Soon -->
-                        <div class="stat-card bg-linear-to-br from-yellow-600 to-yellow-700">
+                        <div class="stat-card dashboard-stat-card software-stat-card bg-linear-to-br from-yellow-600 to-yellow-700"
+                            data-software-stat-key="expiring" role="button" tabindex="0" aria-label="View software expiring soon">
                             <div class="flex items-center justify-between">
                                 <div>
                                     <p class="text-yellow-200 text-sm font-medium">Expiring Soon</p>
@@ -573,10 +578,12 @@
                                 </div>
                             </div>
                             <p class="text-yellow-200 text-xs mt-2">Expiring within 90 days</p>
+                            <div class="dashboard-stat-preview" data-preview-container="software-expiring"></div>
                         </div>
 
                         <!-- Expired -->
-                        <div class="stat-card bg-linear-to-br from-red-600 to-red-700">
+                        <div class="stat-card dashboard-stat-card software-stat-card bg-linear-to-br from-red-600 to-red-700"
+                            data-software-stat-key="expired" role="button" tabindex="0" aria-label="View expired software licenses">
                             <div class="flex items-center justify-between">
                                 <div>
                                     <p class="text-red-200 text-sm font-medium">Expired</p>
@@ -591,6 +598,7 @@
                                 </div>
                             </div>
                             <p class="text-red-200 text-xs mt-2">Past expiry date</p>
+                            <div class="dashboard-stat-preview" data-preview-container="software-expired"></div>
                         </div>
                     </div>
 
@@ -796,6 +804,25 @@
             }
         };
 
+        const SOFTWARE_STAT_CONFIG = {
+            total: {
+                label: 'Software Products',
+                route: 'software-licenses.html?status=active'
+            },
+            active: {
+                label: 'Active Software Assignments',
+                route: 'software-licenses.html?status=active'
+            },
+            expiring: {
+                label: 'Software Expiring Soon',
+                route: 'software-licenses.html?status=expiring'
+            },
+            expired: {
+                label: 'Expired Software Licenses',
+                route: 'software-licenses.html?status=expired'
+            }
+        };
+
         function escapeDashboardHtml(value) {
             return String(value ?? '').replace(/[&<>"']/g, character => ({
                 '&': '&amp;',
@@ -816,6 +843,21 @@
                     if (event.key === 'Enter' || event.key === ' ') {
                         event.preventDefault();
                         window.openDashboardStat(statKey);
+                    }
+                });
+            });
+        }
+
+        function setupSoftwareStatCards() {
+            document.querySelectorAll('.software-stat-card').forEach(card => {
+                const statKey = card.dataset.softwareStatKey;
+                if (!SOFTWARE_STAT_CONFIG[statKey]) return;
+
+                card.addEventListener('click', () => window.openSoftwareStat(statKey));
+                card.addEventListener('keydown', event => {
+                    if (event.key === 'Enter' || event.key === ' ') {
+                        event.preventDefault();
+                        window.openSoftwareStat(statKey);
                     }
                 });
             });
@@ -879,6 +921,118 @@
                     renderDashboardStatPreview(statKey, [], 0, error);
                 }
             }));
+        }
+
+        function renderSoftwareStatPreview(statKey, items, count, error = null) {
+            const container = document.querySelector(`[data-preview-container="software-${statKey}"]`);
+            if (!container) return;
+
+            if (error) {
+                container.innerHTML = '<p class="dashboard-stat-preview-empty">Preview unavailable.</p>';
+                return;
+            }
+
+            const list = items || [];
+            const rows = list.map(item => `
+                <li class="dashboard-stat-preview-item">
+                    <span class="dashboard-stat-preview-name">${escapeDashboardHtml(item.name || 'Unnamed product')}</span>
+                    <span class="dashboard-stat-preview-meta">${escapeDashboardHtml(item.meta || '')}</span>
+                </li>
+            `).join('');
+
+            container.innerHTML = `
+                <div class="dashboard-stat-preview-header">
+                    <span>Preview</span>
+                    <span>${count || 0} total</span>
+                </div>
+                ${rows
+                    ? `<ul class="dashboard-stat-preview-list">${rows}</ul>`
+                    : '<p class="dashboard-stat-preview-empty">No records in this group.</p>'}
+                ${count > list.length ? `<p class="dashboard-stat-preview-empty mt-2">Showing ${list.length} latest · click to view all</p>` : ''}
+            `;
+        }
+
+        async function loadSoftwareStatPreviews() {
+            try {
+                const today = new Date().toISOString().split('T')[0];
+                const monthRange = getMonthDateRange();
+                const futureDate = new Date();
+                futureDate.setDate(futureDate.getDate() + 90);
+                const future90 = futureDate.toISOString().split('T')[0];
+
+                let licenseQuery = supabase
+                    .from('software_licenses')
+                    .select('id, category_id, expiry_date, is_active, created_at, category:software_categories(name)')
+                    .eq('is_active', true)
+                    .order('created_at', { ascending: false });
+
+                licenseQuery = applyRegionFilter(licenseQuery);
+                licenseQuery = applyMonthFilter(licenseQuery, 'created_at');
+
+                const { data: licenses, error: licenseError } = await licenseQuery;
+                if (licenseError) throw licenseError;
+
+                const rows = licenses || [];
+                const productMap = new Map();
+                rows.forEach(license => {
+                    if (!license.category_id || productMap.has(license.category_id)) return;
+                    productMap.set(license.category_id, {
+                        name: license.category?.name || 'Unnamed product',
+                        meta: 'Active product'
+                    });
+                });
+                renderSoftwareStatPreview('total', Array.from(productMap.values()).slice(0, 5), productMap.size);
+
+                const activeLicenseIds = rows
+                    .filter(license => !license.expiry_date || license.expiry_date >= today)
+                    .map(license => license.id);
+                if (activeLicenseIds.length) {
+                    let assignmentQuery = supabase
+                        .from('license_assignments')
+                        .select('id, license_id, assigned_date, employee:employees(full_name, employee_id)', { count: 'exact' })
+                        .in('license_id', activeLicenseIds)
+                        .order('assigned_date', { ascending: false })
+                        .limit(5);
+                    const { data: assignments, count: assignmentCount, error: assignmentError } = await assignmentQuery;
+                    if (assignmentError) throw assignmentError;
+
+                    const licenseMap = new Map(rows.map(license => [license.id, license]));
+                    const assignmentItems = (assignments || []).map(assignment => {
+                        const license = licenseMap.get(assignment.license_id);
+                        const employee = assignment.employee?.full_name || 'Unassigned';
+                        const employeeId = assignment.employee?.employee_id ? ` (${assignment.employee.employee_id})` : '';
+                        return {
+                            name: license?.category?.name || 'Unnamed product',
+                            meta: `${employee}${employeeId}`
+                        };
+                    });
+                    renderSoftwareStatPreview('active', assignmentItems, assignmentCount || 0);
+                } else {
+                    renderSoftwareStatPreview('active', [], 0);
+                }
+
+                const expiringRows = rows.filter(license => {
+                    if (!license.expiry_date) return false;
+                    return monthRange
+                        ? license.expiry_date >= monthRange.startDate && license.expiry_date <= monthRange.endDate
+                        : license.expiry_date >= today && license.expiry_date <= future90;
+                });
+                const expiredRows = rows.filter(license => {
+                    if (!license.expiry_date || license.expiry_date >= today) return false;
+                    return monthRange ? license.expiry_date <= monthRange.endDate : true;
+                });
+
+                const mapExpiryItems = list => list.slice(0, 5).map(license => ({
+                    name: license.category?.name || 'Unnamed product',
+                    meta: `Expires ${new Date(license.expiry_date).toLocaleDateString('en-US', { month: 'short', day: '2-digit', year: 'numeric' })}`
+                }));
+
+                renderSoftwareStatPreview('expiring', mapExpiryItems(expiringRows), expiringRows.length);
+                renderSoftwareStatPreview('expired', mapExpiryItems(expiredRows), expiredRows.length);
+            } catch (error) {
+                console.error('Failed to load software card previews:', error);
+                Object.keys(SOFTWARE_STAT_CONFIG).forEach(statKey => renderSoftwareStatPreview(statKey, [], 0, error));
+            }
         }
 
         /**
@@ -948,6 +1102,7 @@
                 await setupRegionContext();
 
                 setupDashboardStatCards();
+                setupSoftwareStatCards();
 
                 // Setup month selector
                 setupMonthSelector();
@@ -1155,6 +1310,7 @@
                     // Load software data in parallel
                     await Promise.all([
                         loadSoftwareStats(),
+                        loadSoftwareStatPreviews(),
                         loadSoftwareCharts(),
                         loadSoftwareExpiryTrends(),
                         loadSoftwareAlerts(),
@@ -3319,6 +3475,11 @@
         // Global functions
         window.openDashboardStat = function (statKey) {
             const config = DASHBOARD_STAT_CONFIG[statKey];
+            if (config?.route) window.location.href = config.route;
+        };
+
+        window.openSoftwareStat = function (statKey) {
+            const config = SOFTWARE_STAT_CONFIG[statKey];
             if (config?.route) window.location.href = config.route;
         };
 
