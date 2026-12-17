@@ -205,7 +205,7 @@ const Reports = {
             
             const columns = [
                 { key: 'asset_tag', label: 'Asset Tag' },
-                { key: 'serial_number', label: 'Serial Number' },
+                { key: 'serial_number', label: 'Service Tag' },
                 { key: 'category', label: 'Category', render: (v, row) => row.category?.name || '-' },
                 { key: 'brand', label: 'Brand' },
                 { key: 'model', label: 'Model' },
@@ -239,7 +239,7 @@ const Reports = {
                 { key: 'department', label: 'Department', render: (v, row) => row.employee?.department?.name || '-' },
                 { key: 'location', label: 'Location', render: (v, row) => row.employee?.location?.name || '-' },
                 { key: 'asset', label: 'Asset', render: (v, row) => `${row.asset?.brand || ''} ${row.asset?.model || ''}`.trim() || '-' },
-                { key: 'serial', label: 'Serial Number', render: (v, row) => row.asset?.serial_number || '-' },
+                { key: 'serial', label: 'Service Tag', render: (v, row) => row.asset?.serial_number || '-' },
                 { key: 'category', label: 'Category', render: (v, row) => row.asset?.category?.name || '-' },
                 { key: 'assigned_date', label: 'Assigned', render: (v) => Utils.formatDate(v) }
             ];
@@ -268,7 +268,7 @@ const Reports = {
             
             const columns = [
                 { key: 'asset_tag', label: 'Asset Tag' },
-                { key: 'serial_number', label: 'Serial Number' },
+                { key: 'serial_number', label: 'Service Tag' },
                 { key: 'category_name', label: 'Category' },
                 { key: 'brand', label: 'Brand' },
                 { key: 'model', label: 'Model' },
@@ -303,7 +303,7 @@ const Reports = {
             
             const columns = [
                 { key: 'asset_tag', label: 'Asset Tag' },
-                { key: 'serial_number', label: 'Serial Number' },
+                { key: 'serial_number', label: 'Service Tag' },
                 { key: 'category_name', label: 'Category' },
                 { key: 'brand', label: 'Brand' },
                 { key: 'model', label: 'Model' },
@@ -342,7 +342,7 @@ const Reports = {
             
             const columns = [
                 { key: 'asset_tag', label: 'Asset Tag' },
-                { key: 'serial_number', label: 'Serial Number' },
+                { key: 'serial_number', label: 'Service Tag' },
                 { key: 'category', label: 'Category', render: (v, row) => row.category?.name || '-' },
                 { key: 'brand', label: 'Brand' },
                 { key: 'model', label: 'Model' },
@@ -372,7 +372,7 @@ const Reports = {
             
             const columns = [
                 { key: 'asset_tag', label: 'Asset Tag' },
-                { key: 'serial_number', label: 'Serial Number' },
+                { key: 'serial_number', label: 'Service Tag' },
                 { key: 'category_name', label: 'Category' },
                 { key: 'issue_description', label: 'Issue', render: (v) => Utils.truncate(v, 30) },
                 { key: 'vendor', label: 'Vendor' },
@@ -452,7 +452,7 @@ const Reports = {
             
             const columns = [
                 { key: 'asset_tag', label: 'Asset Tag' },
-                { key: 'serial_number', label: 'Serial Number' },
+                { key: 'serial_number', label: 'Service Tag' },
                 { key: 'category', label: 'Category', render: (v, row) => row.category?.name || '-' },
                 { key: 'brand', label: 'Brand' },
                 { key: 'model', label: 'Model' },

@@ -548,7 +548,7 @@
             const filtered = (assets || []).filter(a => !lostAssetIds.has(a.id) && !maintAssetIds.has(a.id));
             const select = document.getElementById('maint-asset');
             select.innerHTML = '<option value="">Select an asset</option>' +
-                filtered.map(a => `<option value="${a.id}">${a.serial_number || 'No S/N'} - ${a.name} (${a.asset_tag})</option>`).join('');
+                filtered.map(a => `<option value="${a.id}">${a.serial_number || 'No Service Tag'} - ${a.name} (${a.asset_tag || 'No Asset Tag'})</option>`).join('');
         }
 
         async function loadDamagedAssets() {
@@ -683,7 +683,7 @@
                     if (asset) {
                         const opt = document.createElement('option');
                         opt.value = asset.id;
-                        opt.textContent = `${asset.serial_number || 'No S/N'} - ${asset.name} (${asset.asset_tag})`;
+                        opt.textContent = `${asset.serial_number || 'No Service Tag'} - ${asset.name} (${asset.asset_tag || 'No Asset Tag'})`;
                         select.appendChild(opt);
                     }
                 }
@@ -741,7 +741,7 @@
                     if (asset) {
                         const opt = document.createElement('option');
                         opt.value = asset.id;
-                        opt.textContent = `${asset.serial_number || 'No S/N'} - ${asset.name} (${asset.asset_tag})`;
+                        opt.textContent = `${asset.serial_number || 'No Service Tag'} - ${asset.name} (${asset.asset_tag || 'No Asset Tag'})`;
                         select.appendChild(opt);
                     }
                 }

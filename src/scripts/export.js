@@ -256,7 +256,7 @@ const Export = {
             
             const columns = [
                 { key: 'asset_tag', label: 'Asset Tag' },
-                { key: 'serial_number', label: 'Serial Number' },
+                { key: 'serial_number', label: 'Service Tag' },
                 { key: 'category', label: 'Category', getValue: (row) => row.category?.name || '' },
                 { key: 'brand', label: 'Brand' },
                 { key: 'model', label: 'Model' },
@@ -297,7 +297,7 @@ const Export = {
                 { key: 'department', label: 'Department', getValue: (row) => row.employee?.department?.name || '' },
                 { key: 'location', label: 'Location', getValue: (row) => row.employee?.location?.name || '' },
                 { key: 'asset_tag', label: 'Asset Tag', getValue: (row) => row.asset?.asset_tag || '' },
-                { key: 'serial_number', label: 'Serial Number', getValue: (row) => row.asset?.serial_number || '' },
+                { key: 'serial_number', label: 'Service Tag', getValue: (row) => row.asset?.serial_number || '' },
                 { key: 'category', label: 'Category', getValue: (row) => row.asset?.category?.name || '' },
                 { key: 'asset_desc', label: 'Asset Description', getValue: (row) => `${row.asset?.brand || ''} ${row.asset?.model || ''}`.trim() },
                 { key: 'assigned_date', label: 'Assigned Date', getValue: (row) => Utils.formatDate(row.assigned_date) }
@@ -332,7 +332,7 @@ const Export = {
             
             const columns = [
                 { key: 'asset_tag', label: 'Asset Tag' },
-                { key: 'serial_number', label: 'Serial Number' },
+                { key: 'serial_number', label: 'Service Tag' },
                 { key: 'category_name', label: 'Category' },
                 { key: 'brand', label: 'Brand' },
                 { key: 'model', label: 'Model' },
@@ -369,7 +369,7 @@ const Export = {
             
             const columns = [
                 { key: 'asset_tag', label: 'Asset Tag' },
-                { key: 'serial_number', label: 'Serial Number' },
+                { key: 'serial_number', label: 'Service Tag' },
                 { key: 'category_name', label: 'Category' },
                 { key: 'brand', label: 'Brand' },
                 { key: 'model', label: 'Model' },
@@ -412,7 +412,7 @@ const Export = {
             
             const columns = [
                 { key: 'asset_tag', label: 'Asset Tag' },
-                { key: 'serial_number', label: 'Serial Number' },
+                { key: 'serial_number', label: 'Service Tag' },
                 { key: 'category', label: 'Category', getValue: (row) => row.category?.name || '' },
                 { key: 'brand', label: 'Brand' },
                 { key: 'model', label: 'Model' },
@@ -446,7 +446,7 @@ const Export = {
             
             const columns = [
                 { key: 'asset_tag', label: 'Asset Tag' },
-                { key: 'serial_number', label: 'Serial Number' },
+                { key: 'serial_number', label: 'Service Tag' },
                 { key: 'category_name', label: 'Category' },
                 { key: 'issue_description', label: 'Issue' },
                 { key: 'vendor', label: 'Repair Vendor' },

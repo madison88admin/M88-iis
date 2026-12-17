@@ -3580,7 +3580,7 @@
                         <div class="dashboard-detail-grid">
                             ${dashboardDetailField('Category', asset.category_name)}
                             ${dashboardDetailField('Status', status)}
-                            ${dashboardDetailField('Serial Number', asset.serial_number)}
+                            ${dashboardDetailField('Service Tag', asset.serial_number)}
                             ${dashboardDetailField('Brand / Model', [asset.brand, asset.model].filter(Boolean).join(' ') || '-')}
                             ${dashboardDetailField('Location', asset.location_name)}
                             ${dashboardDetailField('Department', asset.department_name)}
@@ -3716,7 +3716,7 @@
                                 <thead>
                                     <tr>
                                         <th>Asset Name</th>
-                                        <th>Serial Number</th>
+                                        <th>Service Tag</th>
                                         <th>Category</th>
                                         <th>Department</th>
                                         <th>Warranty Expiry</th>
@@ -3760,7 +3760,7 @@
                                 <thead>
                                     <tr>
                                         <th>Asset Name</th>
-                                        <th>Serial Number</th>
+                                        <th>Service Tag</th>
                                         <th>Category</th>
                                         <th>Department</th>
                                         <th>Purchase Date</th>

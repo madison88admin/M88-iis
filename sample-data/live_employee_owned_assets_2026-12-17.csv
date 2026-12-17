@@ -1,0 +1,44 @@
+Department,Employee_ID,Employee_Name,Email,Employee_Directory_Department,Asset_Tag,Serial_Number,Asset_Name,Category,Assignment_Type,Assigned_Date,Validation_Status,Validation_Notes
+Purchasing,M88-060,Maricar Tanaleon,,Purchasing,M88-2603-00182,HK7TTQ3,DellXPS 15 Core i9 set,Laptop,Permanent,12/02/2026,MISSING_EMAIL,Employee record has no email in IIS
+Purchasing,M88,Jasmine Lagunzad,jasmin@madison88.com,Purchasing,M88-2603-00183,52QSTQ3,DellXPS 15 Core i9 set,Laptop,Permanent,12/02/2026,MATCH,
+Purchasing,M88-127,Maricon Alvarez,,Purchasing,M88-2603-00184,1N5DHR3,DellXPS 15 Core i9 set,Laptop,Permanent,12/02/2026,MISSING_EMAIL,Employee record has no email in IIS
+Purchasing,M88-145,Mary Joyce Santiago,,Purchasing,M88-2603-00185,1H5DHR3,DellXPS 15 Core i9 set,Laptop,Permanent,12/02/2026,MISSING_EMAIL,Employee record has no email in IIS
+Purchasing,M88-116,Mary Joy Yco,,Purchasing,M88-2603-00186,37GFWT3,DellXPS 15 Core i9 set,Laptop,Permanent,12/02/2026,MISSING_EMAIL,Employee record has no email in IIS
+Purchasing,M88-134,Sarah Cariquitan,,Purchasing,M88-2603-00187,92PFWT3,DellXPS 15 Core i9 set,Laptop,Permanent,12/02/2026,MISSING_EMAIL,Employee record has no email in IIS
+Purchasing,M88-137,April Diasanta,,Purchasing,M88-2603-00188,GFNTMN3,DellXPS 15 Core i9 set,Laptop,Permanent,12/02/2026,MISSING_EMAIL,Employee record has no email in IIS
+Purchasing,M88-130,Pamela Caoili,,Purchasing,M88-2603-00189,6M5DHR3,DellXPS 15 Core i9 set,Laptop,Permanent,12/02/2026,MISSING_EMAIL,Employee record has no email in IIS
+Costing,M88-001,Arlene Arada,,Costing,M88-2603-00190,642TTQ3,DellXPS 15 Core i9 set,Laptop,Permanent,12/02/2026,MISSING_EMAIL,Employee record has no email in IIS
+Costing,M88-100,Acineth Morales,,Costing,M88-2603-00191,HB2DHR3,DellXPS 15 Core i9 set,Laptop,Permanent,12/02/2026,MISSING_EMAIL,Employee record has no email in IIS
+HR,M88-029,Sherheen Rabano,,HR,M88-2603-00194,9H7TTQ3,DellXPS 15 Core i9 set,Laptop,Permanent,12/02/2026,MISSING_EMAIL,Employee record has no email in IIS
+Accounting,M88-121,Michael Castillo,,Accounting,M88-2603-00197,DG7TTQ3,DellXPS 15 Core i9 set,Laptop,Permanent,12/02/2026,MISSING_EMAIL,Employee record has no email in IIS
+Accounting,M88-133,Rhon Aldrin Lustre,,Accounting,M88-2603-00198,4NFHCK3,DellXPS 15 Core i7 set,Laptop,Permanent,12/02/2026,MISSING_EMAIL,Employee record has no email in IIS
+Accounting,M88-143,Wyssa Martinez,,Accounting,M88-2603-00199,DNFHCK3,DellXPS 15 Core i7 set,Laptop,Permanent,12/02/2026,MISSING_EMAIL,Employee record has no email in IIS
+IT,M88-124,Lester Jay Mendoza,,IT,M88-2603-00200,CRVFWT3,DellXPS 15 Core i9 set,Laptop,Permanent,12/02/2026,MISSING_EMAIL,Employee record has no email in IIS
+Planning,M88-148,Josaiah Dave Lopez,,Planning,M88-2603-00201,J16HCK3,DellXPS 15 Core i9 set,Laptop,Permanent,12/02/2026,MISSING_EMAIL,Employee record has no email in IIS
+Logistics,M88-107,Elaine Sanchez,,Logistics,M88-2603-00202,873DHR3,DellXPS 15 Core i9 set,Laptop,Permanent,12/02/2026,MISSING_EMAIL,Employee record has no email in IIS
+Logistics,M88-083,Edbert Suan,,Logistics,M88-2603-00203,2MXQTQ3,DellXPS 15 Core i9 set,Laptop,Permanent,12/02/2026,MISSING_EMAIL,Employee record has no email in IIS
+Logistics,M88-111,Arianne Saludo,,Logistics,M88-2603-00204,8S5DHR3,DellXPS 15 Core i9 set,Laptop,Permanent,12/02/2026,MISSING_EMAIL,Employee record has no email in IIS
+Logistics,M88-132,Jenica Alimurong,,Logistics,M88-2603-00205,BR5VNMN3,DellXPS 15 Core i9 set,Laptop,Permanent,12/02/2026,MISSING_EMAIL,Employee record has no email in IIS
+Logistics,M88-115,Jezreel Trajano,,Logistics,M88-2603-00206,DB7GWT3,DellXPS 15 Core i9 set,Laptop,Permanent,12/02/2026,MISSING_EMAIL,Employee record has no email in IIS
+Logistics,M88-136,Lianne Sevilla,,Logistics,M88-2603-00207,5P5DHR3,DellXPS 15 Core i9 set,Laptop,Permanent,12/02/2026,MISSING_EMAIL,Employee record has no email in IIS
+Logistics,M88-150,Cristine Carandang,,Logistics,M88-2603-00208,5K7TTQ3,DellXPS 15 Core i9 set,Laptop,Permanent,12/02/2026,MISSING_EMAIL,Employee record has no email in IIS
+Planning,M88-081,Ron Abanador,,Planning,M88-2603-00212,706VMN3,DellXPS 15 Core i9 set,Laptop,Permanent,12/02/2026,MISSING_EMAIL,Employee record has no email in IIS
+Logistics,M88-138,Jay Hope,,Logistics,M88-2603-00209,7NJ7RV3,DellXPS 15 Core i9 set,Laptop,Permanent,12/02/2026,MISSING_EMAIL,Employee record has no email in IIS
+Planning,M88-002,Glecie Yumena,,Planning,M88-2603-00210,665CTQ3,DellXPS 15 Core i9 set,Laptop,Permanent,12/02/2026,MISSING_EMAIL,Employee record has no email in IIS
+Planning,M88-141,Edwin Garcia,,Planning,M88-2603-00211,1NKKCK3,DellXPS 15 Core i7 set,Laptop,Permanent,12/02/2026,MISSING_EMAIL,Employee record has no email in IIS
+Planning,M88-114,Carmela Calingasan,,Planning,M88-2603-00213,GD5DHR3,DellXPS 15 Core i9 set,Laptop,Permanent,12/02/2026,MISSING_EMAIL,Employee record has no email in IIS
+Planning,M88-094,Deaunne Elejorde,,Planning,M88-2603-00214,9J7TTQ3,DellXPS 15 Core i9 set,Laptop,Permanent,12/02/2026,MISSING_EMAIL,Employee record has no email in IIS
+Planning,M88-131,Angelah Peregrin,,Planning,M88-2603-00215,BH0VMN3,DellXPS 15 Core i9 set,Laptop,Permanent,12/02/2026,MISSING_EMAIL,Employee record has no email in IIS
+Planning,M88-140,Vianna Monsanto,,Planning,M88-2603-00216,56MHCK3,DellXPS 15 Core i7 set,Laptop,Permanent,12/02/2026,MISSING_EMAIL,Employee record has no email in IIS
+Planning,M88-129,Shania Ponsica,,Planning,M88-2603-00217,9TVGWT3,DellXPS 15 Core i9 set,Laptop,Permanent,12/02/2026,MISSING_EMAIL,Employee record has no email in IIS
+Planning,M88-142,James Bucado,,Planning,M88-2603-00218,5Q5DHR3,DellXPS 15 Core i9 set,Laptop,Permanent,12/02/2026,MISSING_EMAIL,Employee record has no email in IIS
+Planning,M88-144,Arnel Villagracia,,Planning,M88-2603-00219,4F51SQ3,DellXPS 15 Core i9 set,Laptop,Permanent,12/02/2026,MISSING_EMAIL,Employee record has no email in IIS
+Planning,M88-125,Louis Miguel Dural,,Planning,M88-2603-00220,2G5DHR3,DellXPS 15 Core i9 set,Laptop,Permanent,12/02/2026,MISSING_EMAIL,Employee record has no email in IIS
+Planning,M88-146,Vanessa Deseo,,Planning,M88-2603-00221,7D0VMN3,DellXPS 15 Core i9 set,Laptop,Permanent,12/02/2026,MISSING_EMAIL,Employee record has no email in IIS
+Planning,M88-147,Maybelyn Amagsila,,Planning,M88-2603-00222,7LLTTQ3,DellXPS 15 Core i9 set,Laptop,Permanent,12/02/2026,MISSING_EMAIL,Employee record has no email in IIS
+Planning,M88-118,Patrick Maaliw,,Planning,M88-2603-00223,93QSTQ3,DellXPS 15 Core i9 set,Laptop,Permanent,12/02/2026,MISSING_EMAIL,Employee record has no email in IIS
+IT,M88-149,Paul Avendaño,paul@madison88.com,IT,M88-2607-00234,PF5NA5FF,Lenovo Yoga 9,Laptop,Permanent,12/02/2026,MATCH,
+IT,M88-155,John Carlo Manalo,jc@madison88.com,IT,M88-2607-00235,PF5PSLDT,Lenovo Thinkpad E16 U7,Laptop,Permanent,12/02/2026,MATCH,
+Admin,M88-034,Chris Ascaño,,Admin,M88-2603-00180,9FWSTQ3,DellXPS 15 Core i9 set,Laptop,Permanent,12/02/2026,MISSING_EMAIL,Employee record has no email in IIS
+Purchasing,M88-003,Mary Ann Del Monte,,Purchasing,M88-2603-00181,3K7TTQ3,DellXPS 15 Core i9 set,Laptop,Permanent,12/02/2026,MISSING_EMAIL,Employee record has no email in IIS
+HR,M88-059,Dianne Tomale,,HR,M88-2603-00195,JZ1TTQ3,DellXPS 15 Core i9 set,Laptop,Permanent,12/02/2026,MISSING_EMAIL,Employee record has no email in IIS

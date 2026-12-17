@@ -110,15 +110,16 @@ const Import = {
     // Asset column aliases
     _assetColumnMap: {
         name: ['name', 'asset name', 'asset_name'],
-        asset_tag: ['asset_tag', 'assettag', 'asset tag', 'tag'],
-        serial_number: ['serial_number', 'serial', 'serialnumber', 'sn', 'serial no', 'serial no.'],
+        // Service Tag is stored in the existing serial_number column so the
+        // database relationships remain backward-compatible.
+        serial_number: ['service_tag', 'service tag', 'service_tag_number', 'service tag number', 'serial_number', 'serial', 'serialnumber', 'sn', 'serial no', 'serial no.'],
         category: ['category', 'type', 'asset type', 'category_name'],
         brand: ['brand', 'manufacturer', 'make'],
         model: ['model', 'model name', 'model no', 'model no.'],
         purchase_date: ['purchase_date', 'purchase date', 'date purchased', 'purchasedate', 'date_purchased', 'purchased_date'],
         purchase_cost: ['purchase_cost', 'purchased_cost', 'cost', 'price', 'purchase cost'],
         vendor: ['vendor', 'supplier', 'seller'],
-        warranty_end_date: ['warranty_end_date', 'warranty end', 'warranty', 'warranty date', 'warranty_end'],
+        warranty_end_date: ['warranty_expiry', 'warranty expiry', 'warranty_end_date', 'warranty end', 'warranty', 'warranty date', 'warranty_end'],
         status: ['status', 'asset status', 'asset_status'],
         refresh_date: ['refresh_date', 'refresh date'],
         department: ['department', 'dept', 'department_name'],
@@ -141,7 +142,7 @@ const Import = {
     // Assignment column aliases (combines asset + employee + assignment fields)
     _assignmentColumnMap: {
         // Asset identification
-        serial_number: ['serial_number', 'serial', 'serialnumber', 'sn', 'serial no', 'serial no.', 'asset_serial', 'asset serial'],
+        serial_number: ['service_tag', 'service tag', 'service_tag_number', 'service tag number', 'serial_number', 'serial', 'serialnumber', 'sn', 'serial no', 'serial no.', 'asset_serial', 'asset serial'],
         category: ['category', 'type', 'asset type', 'category_name', 'asset_category', 'asset category'],
         // Asset optional (for auto-creation)
         asset_name: ['asset_name', 'asset name', 'asset'],
@@ -232,7 +233,12 @@ const Import = {
 
             // --- Required fields ---
             if (!mapped.serial_number) {
-                r.errors.push('Missing serial number');
+                r.errors.push('Missing service tag');
+                r.status = 'error';
+                r.selected = false;
+            }
+            if (!mapped.name) {
+                r.errors.push('Missing asset name');
                 r.status = 'error';
                 r.selected = false;
             }
@@ -253,13 +259,17 @@ const Import = {
             // --- Category ---
             let categoryId = defaultCategoryId;
             if (!mapped.category) {
-                r.warnings.push('Missing category \u2014 will use default: ' + defaultCategoryName);
+                r.errors.push('Missing category');
+                r.status = 'error';
+                r.selected = false;
             } else {
                 const id = categoryMap[mapped.category.toLowerCase()];
                 if (id) {
                     categoryId = id;
                 } else {
-                    r.warnings.push('Category "' + mapped.category + '" not found \u2014 will use default: ' + defaultCategoryName);
+                    r.errors.push('Category "' + mapped.category + '" not found');
+                    r.status = 'error';
+                    r.selected = false;
                 }
             }
 
@@ -286,7 +296,7 @@ const Import = {
                 const key = mapped.serial_number.toLowerCase();
                 if (seenSerials[key] !== undefined) {
                     r.status = 'file_duplicate';
-                    r.errors.push('Duplicate serial number in file (same as row ' + seenSerials[key] + ')');
+                    r.errors.push('Duplicate service tag in file (same as row ' + seenSerials[key] + ')');
                     r.selected = false;
                 } else {
                     seenSerials[key] = rowNum;
@@ -313,7 +323,6 @@ const Import = {
             // --- Build DB-ready record ---
             r.dbRecord = {
                 name: mapped.name || '',
-                asset_tag: mapped.asset_tag || null,
                 serial_number: mapped.serial_number || '',
                 brand: mapped.brand || '',
                 model: mapped.model || '',
@@ -516,8 +525,10 @@ const Import = {
             .select('id, serial_number, name, asset_tag, brand, model, status, category_id');
 
         const assetSerialMap = {};
+        const assetTagMap = {};
         (existingAssets || []).forEach(a => {
             if (a.serial_number) assetSerialMap[a.serial_number.toLowerCase()] = a;
+            if (a.asset_tag) assetTagMap[a.asset_tag.toLowerCase()] = a;
         });
 
         // Fetch existing employees
@@ -591,7 +602,7 @@ const Import = {
                 }
             }
             if (!mapped.serial_number) {
-                r.errors.push('Missing serial number');
+                r.errors.push('Missing service tag');
                 r.status = 'error';
                 r.selected = false;
             }
@@ -649,11 +660,33 @@ const Import = {
             }
 
             // --- Check asset existence ---
-            const existingAsset = mapped.serial_number ? assetSerialMap[mapped.serial_number.toLowerCase()] : null;
+            // Service Tag is the primary key for assignment imports. Asset Tag
+            // is accepted as a secondary lookup so admins can use either IIS
+            // identifier, but both identifiers must point to the same asset.
+            const assetBySerial = mapped.serial_number ? assetSerialMap[mapped.serial_number.toLowerCase()] : null;
+            const assetByTag = mapped.asset_tag ? assetTagMap[mapped.asset_tag.toLowerCase()] : null;
+            if (assetBySerial && assetByTag && assetBySerial.id !== assetByTag.id) {
+                r.errors.push('Service Tag and Asset Tag refer to different assets');
+                r.status = 'error';
+                r.selected = false;
+                rows.push(r);
+                continue;
+            }
+            const existingAsset = assetBySerial || assetByTag || null;
             let needsCreateAsset = false;
 
             if (existingAsset) {
                 r.existingAsset = existingAsset;
+                if (!assetBySerial && assetByTag) {
+                    if (String(existingAsset.serial_number || '').toLowerCase() !== String(mapped.serial_number || '').toLowerCase()) {
+                        r.errors.push('Service Tag does not match the asset found by Asset Tag');
+                        r.status = 'error';
+                        r.selected = false;
+                        rows.push(r);
+                        continue;
+                    }
+                    r.warnings.push('Asset matched by Asset Tag');
+                }
                 if (['under_repair', 'lost', 'damaged', 'decommissioned'].includes(existingAsset.status)) {
                     r.errors.push('Asset status is "' + existingAsset.status + '" \u2014 resolve the asset status before assigning it');
                     r.status = 'error';
@@ -671,20 +704,11 @@ const Import = {
                     r.warnings.push('Asset details differ from the existing record; the asset master record will not be overwritten by assignment import');
                 }
             } else {
-                needsCreateAsset = true;
-                r.assetDbRecord = {
-                    name: mapped.asset_name || '',
-                    asset_tag: mapped.asset_tag || null,
-                    serial_number: mapped.serial_number,
-                    brand: mapped.brand || '',
-                    model: mapped.model || '',
-                    status: 'available',
-                    category_id: categoryId,
-                    department_id: departmentId,
-                    location_id: locationId,
-                    vendor: mapped.vendor || null,
-                    notes: mapped.notes || null
-                };
+                r.errors.push('Asset not found by Service Tag or Asset Tag; import it in the asset master first');
+                r.status = 'error';
+                r.selected = false;
+                rows.push(r);
+                continue;
             }
 
             // --- Check employee existence ---
@@ -882,9 +906,9 @@ const Import = {
 
             // ---- Table headers ----
             const headers = isAssignments
-                ? ['', 'Row', 'Status', 'Serial Number', 'Category', 'Employee ID', 'Employee Name', 'Issues']
+                ? ['', 'Row', 'Status', 'Service Tag', 'Category', 'Employee ID', 'Employee Name', 'Issues']
                 : isAssets
-                    ? ['', 'Row', 'Status', 'Serial Number', 'Name', 'Category', 'Brand / Model', 'Issues']
+                    ? ['', 'Row', 'Status', 'Service Tag', 'Name', 'Category', 'Brand / Model', 'Issues']
                     : ['', 'Row', 'Status', 'Employee ID', 'Full Name', 'Email', 'Department', 'Issues'];
 
             const thHtml = headers.map(h => '<th class="import-preview-th">' + h + '</th>').join('');
@@ -1206,10 +1230,9 @@ const Import = {
 
     downloadAssetTemplate() {
         const ws = XLSX.utils.json_to_sheet([{
-            'Serial Number': 'SN-001', 'Category': 'Laptop', 'Brand': 'Dell',
-            'Model': 'Latitude 5520', 'Purchase Date': '2024-01-15',
-            'Vendor': 'Tech Supplier Inc.', 'Warranty End': '2027-01-15',
-            'Department': 'IT', 'Notes': 'Sample asset'
+            'Name': 'Dell Latitude 5520', 'Service Tag': 'SN-001',
+            'Brand': 'Dell', 'Model': 'Latitude 5520', 'Category': 'Laptop',
+            'Purchase Date': '2024-01-15', 'Warranty Expiry': '2027-01-15'
         }]);
         const wb = XLSX.utils.book_new();
         XLSX.utils.book_append_sheet(wb, ws, 'Assets');
@@ -1252,31 +1275,18 @@ const Import = {
         const isAssignments = type === 'assignments';
 
         const columns = isAssignments ? [
-            { name: 'Serial_Number', required: true, aliases: 'serial_number, serial, sn' },
-            { name: 'Category', required: false, aliases: 'category, type, asset type' },
-            { name: 'Employee_ID', required: true, aliases: 'employee_id, emp_id' },
-            { name: 'Full_Name', required: false, aliases: 'full_name, name, assigned_to' },
-            { name: 'Brand', required: false, aliases: 'brand, manufacturer, make' },
-            { name: 'Model', required: false, aliases: 'model, model name' },
-            { name: 'Asset_Tag', required: false, aliases: 'asset_tag, tag' },
-            { name: 'Email', required: false, aliases: 'email, e-mail' },
-            { name: 'Position', required: false, aliases: 'position, title, role' },
-            { name: 'Department', required: false, aliases: 'department, dept' },
-            { name: 'Location', required: false, aliases: 'location, table, seat' },
-            { name: 'Assigned_Date', required: false, aliases: 'assigned_date, date' },
-            { name: 'Notes', required: false, aliases: 'notes, remarks, comments' }
+            { name: 'Service Tag', required: true, aliases: 'service_tag, service tag, serial_number, serial, sn' },
+            { name: 'Asset Tag', required: false, aliases: 'asset_tag, asset tag, tag' },
+            { name: 'Employee ID', required: true, aliases: 'employee_id, emp_id' },
+            { name: 'Assigned Date', required: false, aliases: 'assigned_date, date' }
         ] : isAssets ? [
-            { name: 'Name', required: false, aliases: 'name, asset name' },
-            { name: 'Serial_Number', required: true, aliases: 'serial_number, serial, sn' },
-            { name: 'Category', required: true, aliases: 'category, type, asset type' },
+            { name: 'Name', required: true, aliases: 'name, asset name' },
+            { name: 'Service Tag', required: true, aliases: 'service_tag, service tag, serial_number, serial, sn' },
             { name: 'Brand', required: false, aliases: 'brand, manufacturer, make' },
             { name: 'Model', required: false, aliases: 'model, model name' },
-            { name: 'Purchase_Date', required: false, aliases: 'purchase_date, date purchased' },
-            { name: 'Vendor', required: false, aliases: 'vendor, supplier' },
-            { name: 'Warranty_End', required: false, aliases: 'warranty_end_date, warranty end' },
-            { name: 'Status', required: false, aliases: 'status, asset status' },
-            { name: 'Department', required: false, aliases: 'department, dept' },
-            { name: 'Notes', required: false, aliases: 'notes, remarks, comments' }
+            { name: 'Category', required: true, aliases: 'category, type, asset type' },
+            { name: 'Purchase Date', required: false, aliases: 'purchase_date, date purchased' },
+            { name: 'Warranty Expiry', required: false, aliases: 'warranty_expiry, warranty expiry, warranty_end_date, warranty end, warranty date' }
         ] : [
             { name: 'Employee_ID', required: true, aliases: 'employee_id, emp_id, id' },
             { name: 'Full_Name', required: true, aliases: 'full_name, name' },
@@ -1288,19 +1298,19 @@ const Import = {
 
         const rules = isAssignments ? [
             'Each row represents one asset-to-employee assignment',
-            'If the asset (Serial Number) does not exist, it will be auto-created',
-            'If the employee (Employee ID) does not exist, it will be auto-created',
-            'Full_Name is required when the employee is not yet in the system',
-            'Category is used when auto-creating assets (defaults to first category)',
+            'Service Tag identifies the asset; Asset Tag may also be supplied for an exact match',
+            'The asset and employee must already exist in IIS before assignment import',
+            'Employee ID links the assignment to the employee master record',
+            'Assigned Date is optional; IIS uses its normal assignment date when blank',
             'Assets already assigned to a different employee will be flagged as "Reassign"',
-            'Existing assignments can be overwritten (update notes/date)',
-            'Department and Location names must match existing values (optional)'
+            'Existing assignments can be updated with the supplied assignment date',
+            'Asset Tag is not changed by assignment import'
         ] : isAssets ? [
             'Category must exist in the system before import',
-            'Serial numbers should be unique',
+            'Service Tags should be unique',
+            'Asset Tag is omitted because IIS assigns it automatically',
             'Dates should be in format: YYYY-MM-DD or MM/DD/YYYY',
-            'Assigned status is reconciled through Assignment Import; other statuses apply only when no active assignment exists',
-            'Department names must match existing departments (optional)'
+            'Purchase Date and Warranty Expiry are optional'
         ] : [
             'Employee IDs should be unique',
             'Department names must match existing departments (optional)',
@@ -1325,11 +1335,11 @@ const Import = {
                 <div class="bg-blue-900/20 border border-blue-700/50 rounded-lg p-3 mb-4">
                     <p class="text-sm text-blue-300">
                         <svg class="w-4 h-4 inline mr-1" fill="currentColor" viewBox="0 0 20 20"><path fill-rule="evenodd" d="M18 10a8 8 0 11-16 0 8 8 0 0116 0zm-7-4a1 1 0 11-2 0 1 1 0 012 0zM9 9a1 1 0 000 2v3a1 1 0 001 1h1a1 1 0 100-2v-3a1 1 0 00-1-1H9z" clip-rule="evenodd"/></svg>
-                        Accepted formats: CSV, XLSX, XLS. Data will be validated before import.
+                        Accepted formats: CSV, XLSX, XLS. Use the asset template columns exactly: <strong>Name, Service Tag, Brand, Model, Category, Purchase Date, Warranty Expiry</strong>. Asset Tag is generated by IIS.
                     </p>
                 </div>
                 <div>
-                    <h4 class="text-sm font-semibold text-slate-300 mb-2" style="text-align:left;">Required Columns:</h4>
+                    <h4 class="text-sm font-semibold text-slate-300 mb-2" style="text-align:left;">Import Columns:</h4>
                     <div class="bg-slate-800/50 rounded-lg overflow-hidden">
                         <table class="w-full">
                             <thead class="bg-slate-700/50">
@@ -1639,19 +1649,13 @@ const Import = {
     _getBasicImportColumns(type) {
         if (type === 'assets') {
             return [
-                { field: 'serial_number', label: 'Serial Number', required: true },
+                { field: 'serial_number', label: 'Service Tag', required: true },
                 { field: 'category', label: 'Category', required: true },
-                { field: 'name', label: 'Name', required: false },
+                { field: 'name', label: 'Name', required: true },
                 { field: 'brand', label: 'Brand', required: false },
                 { field: 'model', label: 'Model', required: false },
                 { field: 'purchase_date', label: 'Purchase Date', required: false },
-                { field: 'purchase_cost', label: 'Purchase Cost', required: false },
-                { field: 'vendor', label: 'Vendor', required: false },
-                { field: 'warranty_end_date', label: 'Warranty End Date', required: false },
-                { field: 'status', label: 'Status', required: false },
-                { field: 'department', label: 'Department', required: false },
-                { field: 'specifications', label: 'Specifications', required: false },
-                { field: 'notes', label: 'Notes', required: false }
+                { field: 'warranty_end_date', label: 'Warranty Expiry', required: false }
             ];
         } else if (type === 'employees') {
             return [
@@ -1666,20 +1670,10 @@ const Import = {
         } else {
             // assignments
             return [
-                { field: 'serial_number', label: 'Serial Number', required: true },
+                { field: 'serial_number', label: 'Service Tag', required: true },
                 { field: 'employee_id', label: 'Employee ID', required: true },
-                { field: 'category', label: 'Category', required: false },
-                { field: 'full_name', label: 'Full Name', required: false },
-                { field: 'asset_name', label: 'Asset Name', required: false },
                 { field: 'asset_tag', label: 'Asset Tag', required: false },
-                { field: 'brand', label: 'Brand', required: false },
-                { field: 'model', label: 'Model', required: false },
-                { field: 'email', label: 'Email', required: false },
-                { field: 'position', label: 'Position', required: false },
-                { field: 'department', label: 'Department', required: false },
-                { field: 'location', label: 'Location', required: false },
-                { field: 'assigned_date', label: 'Assigned Date', required: false },
-                { field: 'notes', label: 'Notes', required: false }
+                { field: 'assigned_date', label: 'Assigned Date', required: false }
             ];
         }
     },

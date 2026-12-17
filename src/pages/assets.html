@@ -246,7 +246,7 @@
                                             d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
                                     </svg>
                                     <input type="text" id="search-input" class="form-input pl-10"
-                                        placeholder="Search by asset tag, name, serial..."
+                                        placeholder="Search by asset tag, service tag, name..."
                                         oninput="handleSearch(this.value)">
                                 </div>
                             </div>
@@ -297,7 +297,7 @@
                                     <th>Name</th>
                                     <th>Category</th>
                                     <th>Status</th>
-                                    <th>Serial Number</th>
+                                    <th>Service Tag</th>
                                     <th>Warranty Date</th>
                                     <th style="text-align: right;">Actions</th>
                                 </tr>
@@ -389,12 +389,12 @@
                             <p class="text-xs text-slate-400 mt-1">Max 25 characters</p>
                         </div>
 
-                        <!-- Serial Number -->
+                        <!-- Service Tag (stored in serial_number for compatibility) -->
                         <div class="form-group">
-                            <label class="form-label" for="asset-serial">Serial Number *</label>
+                            <label class="form-label" for="asset-serial">Service Tag *</label>
                             <input type="text" id="asset-serial" class="form-input" maxlength="25"
-                                placeholder="Serial number" style="text-transform: uppercase" required>
-                            <p class="text-xs text-slate-400 mt-1">Maximum 25 characters (uppercase only)</p>
+                                placeholder="Service tag" style="text-transform: uppercase" required>
+                            <p class="text-xs text-slate-400 mt-1">Maximum 25 characters (uppercase only). Asset Tag is assigned automatically by IIS.</p>
                             <p id="serial-error" class="text-xs text-red-400 mt-1 hidden"></p>
                         </div>
 
@@ -688,7 +688,7 @@
 
                         if (!error && existingAssets && existingAssets.length > 0) {
                             const existing = existingAssets[0];
-                            serialError.textContent = `⚠ This serial number is already used by: ${existing.name} (${existing.asset_tag || 'ID: ' + existing.id})`;
+                            serialError.textContent = `⚠ This service tag is already used by: ${existing.name} (${existing.asset_tag || 'ID: ' + existing.id})`;
                             serialError.classList.remove('hidden');
                             serialInput.classList.add('border-red-500');
                         } else {
@@ -1437,14 +1437,14 @@
                     } else if (existingAssets && existingAssets.length > 0) {
                         const existing = existingAssets[0];
                         showToast(
-                            `An asset with this serial number already exists: ${existing.name} (${existing.asset_tag || 'ID: ' + existing.id})`,
+                            `An asset with this service tag already exists: ${existing.name} (${existing.asset_tag || 'ID: ' + existing.id})`,
                             'error'
                         );
                         return;
                     }
                 } catch (error) {
                     console.error('Error validating serial number:', error);
-                    showToast('Failed to validate serial number', 'error');
+                    showToast('Failed to validate service tag', 'error');
                     return;
                 }
             }

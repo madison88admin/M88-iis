@@ -396,7 +396,7 @@
                             'Category': a.category_name || '',
                             'Brand': a.brand || '',
                             'Model': a.model || '',
-                            'Serial Number': a.serial_number || '',
+                            'Service Tag': a.serial_number || '',
                             'Status': a.status ? a.status.replace(/_/g, ' ').replace(/\b\w/g, c => c.toUpperCase()) : '',
                             'Assigned To': a.assigned_to_name || 'Unassigned',
                             'Department': a.department_name || '',
@@ -411,7 +411,7 @@
                             'Date Added': a.created_at ? new Date(a.created_at).toLocaleString('en-US', {month: '2-digit', day: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit', hour12: true}) : ''
                         }));
                         filename = 'IT_Equipment_Inventory';
-                        columns = ['Asset Tag', 'Name', 'Category', 'Brand', 'Model', 'Serial Number', 'Status', 'Assigned To', 'Department', 'Location', 'Region', 'Purchase Date', 'Purchase Cost', 'Warranty Expiry', 'Refresh Date', 'Notes', 'Logged By', 'Date Added'];
+                        columns = ['Asset Tag', 'Name', 'Category', 'Brand', 'Model', 'Service Tag', 'Status', 'Assigned To', 'Department', 'Location', 'Region', 'Purchase Date', 'Purchase Cost', 'Warranty Expiry', 'Refresh Date', 'Notes', 'Logged By', 'Date Added'];
                         break;
                     }
 
@@ -423,7 +423,7 @@
                             'Asset Tag': a.asset_tag || '',
                             'Asset Name': a.asset_name || '',
                             'Category': a.category_name || '',
-                            'Serial Number': a.serial_number || '',
+                            'Service Tag': a.serial_number || '',
                             'Employee ID': a.employee_code || '',
                             'Employee Name': a.employee_name || '',
                             'Department': a.department_name || '',
@@ -433,7 +433,7 @@
                             'Notes': a.notes || ''
                         }));
                         filename = 'Asset_Assignments';
-                        columns = ['Asset Tag', 'Asset Name', 'Category', 'Serial Number', 'Employee ID', 'Employee Name', 'Department', 'Assignment Type', 'Assigned Date', 'Assigned By', 'Notes'];
+                        columns = ['Asset Tag', 'Asset Name', 'Category', 'Service Tag', 'Employee ID', 'Employee Name', 'Department', 'Assignment Type', 'Assigned Date', 'Assigned By', 'Notes'];
                         break;
                     }
 
@@ -459,7 +459,7 @@
                             'Category': a.category_name || '',
                             'Brand': a.brand || '',
                             'Model': a.model || '',
-                            'Serial Number': a.serial_number || '',
+                            'Service Tag': a.serial_number || '',
                             'Status': a.status ? a.status.replace(/_/g, ' ').replace(/\b\w/g, c => c.toUpperCase()) : '',
                             'Department': a.department_name || '',
                             'Location': a.location_name || '',
@@ -467,7 +467,7 @@
                             'Days Until Expiry': a.days_until_expiry != null ? String(a.days_until_expiry) : ''
                         }));
                         filename = 'Warranty_Expiring';
-                        columns = ['Asset Tag', 'Name', 'Category', 'Brand', 'Model', 'Serial Number', 'Status', 'Department', 'Location', 'Warranty Expiry', 'Days Until Expiry'];
+                        columns = ['Asset Tag', 'Name', 'Category', 'Brand', 'Model', 'Service Tag', 'Status', 'Department', 'Location', 'Warranty Expiry', 'Days Until Expiry'];
                         break;
                     }
 
@@ -478,7 +478,7 @@
                         data = (maint || []).map(m => ({
                             'Asset Tag': m.asset_tag || '',
                             'Asset Name': m.asset_name || '',
-                            'Serial Number': m.serial_number || '',
+                            'Service Tag': m.serial_number || '',
                             'Type': m.maintenance_type ? m.maintenance_type.replace(/_/g, ' ').replace(/\b\w/g, c => c.toUpperCase()) : '',
                             'Issue Description': m.issue_description || '',
                             'Resolution': m.resolution || '',
@@ -492,7 +492,7 @@
                             'Date Logged': m.created_at ? new Date(m.created_at).toLocaleString('en-US', {month: '2-digit', day: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit', hour12: true}) : ''
                         }));
                         filename = 'Maintenance_History';
-                        columns = ['Asset Tag', 'Asset Name', 'Serial Number', 'Type', 'Issue Description', 'Resolution', 'Status', 'Performed By', 'Start Date', 'Completed Date', 'Cost', 'Notes', 'Logged By', 'Date Logged'];
+                        columns = ['Asset Tag', 'Asset Name', 'Service Tag', 'Type', 'Issue Description', 'Resolution', 'Status', 'Performed By', 'Start Date', 'Completed Date', 'Cost', 'Notes', 'Logged By', 'Date Logged'];
                         break;
                     }
 
@@ -525,7 +525,7 @@
                         data = (lostAssets || []).map(la => ({
                             'Asset Tag': la.asset_tag || '',
                             'Asset Name': la.asset_name || '',
-                            'Serial Number': la.serial_number || '',
+                            'Service Tag': la.serial_number || '',
                             'Employee Responsible': la.employee_name || '',
                             'Department': la.department_name || '',
                             'Date Reported': la.date_reported ? new Date(la.date_reported).toLocaleDateString('en-US', {month: '2-digit', day: '2-digit', year: 'numeric'}) : '',
@@ -542,7 +542,7 @@
                             'Reported By': la.reported_by_email || ''
                         }));
                         filename = 'Lost_Assets_Report';
-                        columns = ['Asset Tag', 'Asset Name', 'Serial Number', 'Employee Responsible', 'Department', 'Date Reported', 'Last Known Location', 'Status', 'Date Found', 'Estimated Value', 'Liability Amount', 'Liability Action', 'Payment Status', 'Circumstances', 'Recovery Notes', 'Resolution Notes', 'Reported By'];
+                        columns = ['Asset Tag', 'Asset Name', 'Service Tag', 'Employee Responsible', 'Department', 'Date Reported', 'Last Known Location', 'Status', 'Date Found', 'Estimated Value', 'Liability Amount', 'Liability Action', 'Payment Status', 'Circumstances', 'Recovery Notes', 'Resolution Notes', 'Reported By'];
                         break;
 
                     case 'software_licenses': {

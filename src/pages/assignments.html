@@ -211,6 +211,15 @@
                             Hardware Assets
                         </label>
                         <p class="text-xs text-slate-400 mb-2">Check categories to assign available hardware to this employee</p>
+                        <div class="search-input mb-2">
+                            <svg fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                    d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
+                            </svg>
+                            <input type="text" id="am-hardware-search" class="form-input pl-10"
+                                placeholder="Search by asset tag or service tag..."
+                                oninput="filterAssignmentHardware(this.value)">
+                        </div>
                         <div id="am-hw-container" class="space-y-1 max-h-52 overflow-y-auto p-2 bg-slate-800 rounded-lg border border-slate-700">
                             <p class="text-slate-400 text-sm text-center py-2">Loading...</p>
                         </div>
@@ -908,9 +917,9 @@
                                                     ${isTemp ? '<span class="text-xs px-1.5 py-0.5 rounded-full bg-cyan-500/20 text-cyan-300 border border-cyan-500/30 font-medium">Temporary</span>' : ''}
                                                     <span class="text-slate-500">—</span>
                                                     <span class="text-white">${a.asset_name || 'Unknown'}</span>
-                                                    <span class="text-xs text-blue-400 font-mono">${a.asset_tag || ''}</span>
+                                                    <span class="text-xs text-blue-400 font-mono">${a.asset_tag || a.serial_number || ''}</span>
                                                 </div>
-                                                <p class="text-xs text-slate-500 mt-0.5">SN: ${a.serial_number || 'N/A'} · Assigned ${a.assigned_date ? new Date(a.assigned_date).toLocaleDateString('en-US', {month: '2-digit', day: '2-digit', year: 'numeric'}) : 'N/A'}${a.assigned_by_email ? ' · by ' + a.assigned_by_email : ''}${isTemp ? ' · <span class="text-cyan-400">Auto-returns when original is restored</span>' : ''}</p>
+                                                <p class="text-xs text-slate-500 mt-0.5">Service Tag: ${a.serial_number || 'N/A'} · Assigned ${a.assigned_date ? new Date(a.assigned_date).toLocaleDateString('en-US', {month: '2-digit', day: '2-digit', year: 'numeric'}) : 'N/A'}${a.assigned_by_email ? ' · by ' + a.assigned_by_email : ''}${isTemp ? ' · <span class="text-cyan-400">Auto-returns when original is restored</span>' : ''}</p>
                                             </div>
                                             ${!isTemp && currentUser.role !== 'viewer' ? `
                                                 <button class="btn btn-sm btn-secondary shrink-0" onclick="openReturnModal('${a.id}', '${a.asset_id}', '${a.asset_tag} - ${a.asset_name}')">Return</button>
@@ -984,11 +993,11 @@
                                             <div class="flex-1 min-w-0">
                                                 <div class="flex items-center gap-2 flex-wrap">
                                                     <span class="font-medium text-slate-400 line-through">${a.asset_name || 'Unknown'}</span>
-                                                    <span class="text-xs text-slate-500 font-mono">${a.asset_tag || ''}</span>
+                                                    <span class="text-xs text-slate-500 font-mono">${a.asset_tag || a.serial_number || ''}</span>
                                                     <span class="text-xs text-slate-500">${a.category_name || ''}</span>
                                                     <span class="badge badge-gray text-xs">Returned</span>
                                                 </div>
-                                                <p class="text-xs text-slate-600 mt-0.5">SN: ${a.serial_number || 'N/A'} · Assigned ${a.assigned_date ? new Date(a.assigned_date).toLocaleDateString('en-US', {month: '2-digit', day: '2-digit', year: 'numeric'}) : 'N/A'}${a.assigned_by_email ? ' · by ' + a.assigned_by_email : ''} · Returned ${a.returned_date ? new Date(a.returned_date).toLocaleDateString('en-US', {month: '2-digit', day: '2-digit', year: 'numeric'}) : ''}</p>
+                                                <p class="text-xs text-slate-600 mt-0.5">Service Tag: ${a.serial_number || 'N/A'} · Assigned ${a.assigned_date ? new Date(a.assigned_date).toLocaleDateString('en-US', {month: '2-digit', day: '2-digit', year: 'numeric'}) : 'N/A'}${a.assigned_by_email ? ' · by ' + a.assigned_by_email : ''} · Returned ${a.returned_date ? new Date(a.returned_date).toLocaleDateString('en-US', {month: '2-digit', day: '2-digit', year: 'numeric'}) : ''}</p>
                                             </div>
                                         </div>
                                     `).join('')}
@@ -1133,9 +1142,9 @@
                                                             <span class="text-xs px-1.5 py-0.5 rounded-full ${s.badgeBg} ${s.text} border ${s.badgeBorder} font-medium">${assetStatusLabel}</span>
                                                             <span class="text-slate-500">—</span>
                                                             <span class="text-white">${a.asset_name || 'Unknown'}</span>
-                                                            <span class="text-xs text-blue-400 font-mono">${a.asset_tag || ''}</span>
+                                                            <span class="text-xs text-blue-400 font-mono">${a.asset_tag || a.serial_number || ''}</span>
                                                         </div>
-                                                        <p class="text-xs text-slate-500 mt-0.5">SN: ${a.serial_number || 'N/A'} · Originally assigned ${a.assigned_date ? new Date(a.assigned_date).toLocaleDateString('en-US', {month: '2-digit', day: '2-digit', year: 'numeric'}) : 'N/A'} · <span class="${s.icon}">Will be restored when resolved</span></p>
+                                                        <p class="text-xs text-slate-500 mt-0.5">Service Tag: ${a.serial_number || 'N/A'} · Originally assigned ${a.assigned_date ? new Date(a.assigned_date).toLocaleDateString('en-US', {month: '2-digit', day: '2-digit', year: 'numeric'}) : 'N/A'} · <span class="${s.icon}">Will be restored when resolved</span></p>
                                                     </div>
                                                 </div>`;
                                             }).join('')}
@@ -1352,6 +1361,7 @@
         let amEmployeeId = null;
         let amHwAssignmentMap = {};   // categoryId → [{ assignment_id, asset_tag, asset_name }]
         let amInitialHWChecked = new Set();
+        let amHardwareSearch = '';
         let amSwAssignmentMap = {};   // swCategoryId → [{ license_assignment_id, license_name, license_id }]
         let amInitialSWChecked = new Set();
 
@@ -1361,6 +1371,7 @@
             amInitialHWChecked = new Set();
             amSwAssignmentMap = {};
             amInitialSWChecked = new Set();
+            amHardwareSearch = '';
 
             document.getElementById('am-checklist-section').classList.add('hidden');
             document.getElementById('am-save-btn').disabled = true;
@@ -1385,6 +1396,29 @@
             amInitialHWChecked = new Set();
             amSwAssignmentMap = {};
             amInitialSWChecked = new Set();
+            amHardwareSearch = '';
+        };
+
+        // Search the specific hardware choices shown under multi-assign
+        // pickers. Search matches both the IIS Asset Tag and Service Tag.
+        window.filterAssignmentHardware = (value) => {
+            amHardwareSearch = (value || '').trim().toLowerCase();
+            document.querySelectorAll('#am-hw-container .multi-assign-assets').forEach(panel => {
+                if (amHardwareSearch) panel.classList.remove('hidden');
+            });
+            document.querySelectorAll('#am-hw-container .am-multi-asset-cb').forEach(cb => {
+                const haystack = [cb.dataset.tag, cb.dataset.serial, cb.dataset.name]
+                    .filter(Boolean)
+                    .join(' ')
+                    .toLowerCase();
+                const label = cb.closest('label');
+                if (label) label.classList.toggle('hidden', Boolean(amHardwareSearch && !haystack.includes(amHardwareSearch)));
+            });
+        };
+
+        window.selectAssignmentHardware = (checkbox) => {
+            const categoryCheckbox = document.querySelector(`.am-hw-cb[value="${checkbox.dataset.cat}"]`);
+            if (categoryCheckbox && !categoryCheckbox.checked) categoryCheckbox.checked = true;
         };
 
         window.onAssignModalEmployeeChange = async () => {
@@ -1408,6 +1442,7 @@
             document.getElementById('am-employee-name').textContent = employeeName;
             document.getElementById('am-checklist-section').classList.remove('hidden');
             document.getElementById('am-save-btn').disabled = false;
+            document.getElementById('am-hardware-search').value = '';
 
             const hwContainer = document.getElementById('am-hw-container');
             const swContainer = document.getElementById('am-sw-container');
@@ -1424,13 +1459,13 @@
                     .eq('is_active', true)
                     .order('name');
 
-                let assetQ = supabase.from('assets').select('id, category_id, name, asset_tag').eq('status', 'available').order('name');
+                let assetQ = supabase.from('assets').select('id, category_id, name, asset_tag, serial_number').eq('status', 'available').order('name');
                 if (regionId) assetQ = assetQ.eq('region_id', regionId);
                 const { data: availableAssets } = await assetQ;
                 const availableByCategory = {};
                 (availableAssets || []).forEach(a => {
                     if (!availableByCategory[a.category_id]) availableByCategory[a.category_id] = [];
-                    availableByCategory[a.category_id].push({ id: a.id, name: a.name, asset_tag: a.asset_tag });
+                    availableByCategory[a.category_id].push({ id: a.id, name: a.name, asset_tag: a.asset_tag, serial_number: a.serial_number });
                 });
 
                 const { data: activeAssignments } = await supabase
@@ -1445,7 +1480,8 @@
                             assignment_id: a.id,
                             asset_id: a.asset.id,
                             asset_tag: a.asset.asset_tag,
-                            asset_name: a.asset.name || a.asset.serial_number
+                            asset_name: a.asset.name || a.asset.serial_number,
+                            serial_number: a.asset.serial_number
                         });
                         amInitialHWChecked.add(a.asset.category_id);
                     }
@@ -1476,11 +1512,11 @@
 
                         let statusHtml = '';
                         if (isAssigned) {
-                            const assetInfo = assignments.map(a => a.asset_tag || a.asset_name).join(', ');
+                            const assetInfo = assignments.map(a => a.asset_tag || a.serial_number || a.asset_name).join(', ');
                             statusHtml = `<span class="text-xs text-emerald-400 truncate max-w-[200px]" title="${assetInfo}">\u2713 ${assetInfo}</span>`;
                         } else if (availableCount > 0) {
                             const first = availableList[0];
-                            statusHtml = `<span class="text-xs text-blue-400 truncate max-w-[200px]">${first.name}${first.asset_tag ? ' (' + first.asset_tag + ')' : ''}${availableCount > 1 ? ' +' + (availableCount - 1) + ' more' : ''}</span>`;
+                            statusHtml = `<span class="text-xs text-blue-400 truncate max-w-[200px]">${first.name}${first.asset_tag ? ' (' + first.asset_tag + ')' : first.serial_number ? ' (' + first.serial_number + ')' : ''}${availableCount > 1 ? ' +' + (availableCount - 1) + ' more' : ''}</span>`;
                         } else {
                             statusHtml = `<span class="text-xs text-red-400">\u2717 None available</span>`;
                         }
@@ -1510,24 +1546,27 @@
 
                         // Multi-assign asset picker
                         let multiAssetsHtml = '';
-                        if (allowMulti && (availableCount > 0 || isAssigned)) {
+                        if (availableCount > 0 || isAssigned) {
+                            const availableInputType = allowMulti ? 'checkbox' : 'radio';
+                            const availableInputName = allowMulti ? '' : `name="am-single-asset-${c.id}"`;
                             const assetRows = [
                                 ...assignments.map(a => `
                                     <label class="assigned">
                                         <input type="checkbox" class="am-multi-asset-cb rounded border-slate-600 text-emerald-600 focus:ring-emerald-500 focus:ring-offset-0"
                                             data-cat="${c.id}" value="${a.assignment_id}" data-type="assigned"
-                                            data-tag="${a.asset_tag || ''}" data-name="${a.asset_name || ''}" checked>
-                                        <span>\u2713 ${a.asset_name || a.asset_tag}</span>
-                                        <span class="asset-tag">${a.asset_tag || ''}</span>
+                                            data-tag="${a.asset_tag || ''}" data-serial="${a.serial_number || ''}" data-name="${a.asset_name || ''}" checked>
+                                        <span>\u2713 ${a.asset_name || a.asset_tag || a.serial_number}</span>
+                                        <span class="asset-tag">${a.asset_tag || a.serial_number || ''}</span>
                                     </label>
                                 `),
                                 ...availableList.map(a => `
                                     <label>
-                                        <input type="checkbox" class="am-multi-asset-cb rounded border-slate-600 text-blue-600 focus:ring-blue-500 focus:ring-offset-0"
+                                        <input type="${availableInputType}" ${availableInputName} class="am-multi-asset-cb rounded border-slate-600 text-blue-600 focus:ring-blue-500 focus:ring-offset-0"
                                             data-cat="${c.id}" value="${a.id}" data-type="available"
-                                            data-tag="${a.asset_tag || ''}" data-name="${a.name || ''}">
+                                            data-tag="${a.asset_tag || ''}" data-serial="${a.serial_number || ''}" data-name="${a.name || ''}"
+                                            onchange="selectAssignmentHardware(this)">
                                         <span>${a.name || 'Unnamed'}</span>
-                                        <span class="asset-tag">${a.asset_tag || ''}</span>
+                                        <span class="asset-tag">${a.asset_tag || a.serial_number || ''}</span>
                                     </label>
                                 `)
                             ].join('');
@@ -1759,12 +1798,28 @@
                             else messages.errors.push(`${catName}: ${result.error}`);
                         }
                     } else {
-                        // Single assign: find first available
-                        let assetQuery = supabase.from('assets').select('id, asset_tag, name').eq('category_id', catId).eq('status', 'available').limit(1);
-                        if (regionId) assetQuery = assetQuery.eq('region_id', regionId);
-                        const { data: availAssets } = await assetQuery;
-                        if (availAssets && availAssets.length > 0) {
-                            const asset = availAssets[0];
+                        // Single assign: use the searched/selected asset when
+                        // one was chosen; otherwise preserve the existing
+                        // first-available behavior.
+                        const selectedAsset = document.querySelector(
+                            `#am-multi-assets-${catId} .am-multi-asset-cb[data-type="available"]:checked`
+                        );
+                        let asset = null;
+                        if (selectedAsset) {
+                            const { data: selectedAssetData } = await supabase
+                                .from('assets')
+                                .select('id, asset_tag, name')
+                                .eq('id', selectedAsset.value)
+                                .eq('status', 'available')
+                                .maybeSingle();
+                            asset = selectedAssetData || null;
+                        } else {
+                            let assetQuery = supabase.from('assets').select('id, asset_tag, name').eq('category_id', catId).eq('status', 'available').limit(1);
+                            if (regionId) assetQuery = assetQuery.eq('region_id', regionId);
+                            const { data: availAssets } = await assetQuery;
+                            asset = availAssets?.[0] || null;
+                        }
+                        if (asset) {
                             const result = await Assignments.assign({ assetId: asset.id, employeeId: amEmployeeId, notes: 'Assigned via Assign Assets modal', assignedBy: currentUser.id });
                             if (result.success) messages.assigned.push(`${catName} (${asset.asset_tag || asset.name})`);
                             else messages.errors.push(`${catName}: ${result.error}`);
@@ -1948,7 +2003,7 @@
                 document.getElementById('qa-submit-btn').disabled = true;
             } else {
                 select.innerHTML = '<option value="">Select an asset</option>' +
-                    assets.map(a => `<option value="${a.id}">${a.name} (${a.asset_tag})${a.serial_number ? ' — SN: ' + a.serial_number : ''}</option>`).join('');
+                    assets.map(a => `<option value="${a.id}">${a.name} (${a.asset_tag || 'No Asset Tag'})${a.serial_number ? ' — Service Tag: ' + a.serial_number : ''}</option>`).join('');
                 document.getElementById('qa-asset-count').textContent = `${assets.length} asset${assets.length !== 1 ? 's' : ''} available`;
                 document.getElementById('qa-submit-btn').disabled = false;
             }

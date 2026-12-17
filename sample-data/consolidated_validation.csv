@@ -1,0 +1,26 @@
+Record_Type,Department,Employee_ID,Full_Name,Email,Position,Employee_Location,Serial_Number,Asset_Tag,Asset_Name,Category,Brand,Model,Asset_Location,Assigned_Date,Assignment_Status,Validation_Status,Validation_Notes
+Asset+Assignment,Costing,EMP001,John Doe,john@example.com,Manager,T1,DL5520-001234,M88-2602-00001,Dell Latitude Laptop,Laptop,Dell,Latitude 5520,T1,2026-01-15,Active,MATCH,
+Asset+Assignment,HR,EMP002,Jane Smith,jane@example.com,Associate,T5,HPE24-789012,M88-2602-00002,HP E24 Monitor,Monitor,HP,E24 G4,T5,2026-01-16,Active,MATCH,
+Asset-only,,,,,,,LTC-345678,M88-2602-00003,Lenovo ThinkCentre Desktop,Mouse,Lenovo,ThinkCentre M720,,,Unassigned,REVIEW,No assignment row in sample_assignments.csv
+Asset+Assignment,IT,EMP003,Bob Johnson,bob@example.com,Analyst,T3,LGK-556789,M88-2602-00004,Logitech Wireless Keyboard,Keyboard,Logitech,K780,T3,2026-01-17,Active,MATCH,
+Asset+Assignment,Admin,EMP004,Alice Williams,alice@example.com,Coordinator,T2,APMK-012345,M88-2602-00020,Apple Magic Keyboard,,Apple,Magic Keyboard,T2,2026-01-18,Active,MISMATCH,Asset master Category is blank; assignment data says Keyboard
+Asset-only,,,,,,,MBP16-778901,M88-2602-00006,MacBook Pro,Laptop,Apple,MacBook Pro 16,,,Unassigned,REVIEW,No assignment row in sample_assignments.csv
+Asset-only,,,,,,,HPED-889012,M88-2602-00007,HP EliteDesk Desktop,Keyboard,HP,EliteDesk 800 G6,,,Unassigned,REVIEW,No assignment row in sample_assignments.csv
+Asset-only,,,,,,,MSSF-990123,M88-2602-00008,Microsoft Surface Keyboard,Keyboard,Microsoft,Surface Keyboard,,,Unassigned,REVIEW,No assignment row in sample_assignments.csv
+Asset+Assignment,Costing,EMP001,John Doe,john@example.com,Manager,T1,LTP14-101234,M88-2602-00009,Lenovo ThinkPad Laptop,Laptop,Lenovo,ThinkPad T14,T1,2026-02-08,Active,MATCH,
+Asset+Assignment,Admin,EMP004,Alice Williams,alice@example.com,Coordinator,T2,DLU27-667890,M88-2602-00005,Dell Ultrasharp Monitor,Monitor,Dell,UltraSharp U2722DE,T2,2026-02-07,Active,MATCH,
+Asset+Assignment,Admin,EMP-NEW02,Diana Lee,diana@example.com,Designer,T2,DLP24-112345,M88-2602-00010,Dell P2422H Monitor,Monitor,Dell,P2422H,T2,2026-02-04,Active,REVIEW,Employee is in assignment data but not sample_employees.csv
+Asset+Assignment,IT,EMP-NEW01,Carlos Rivera,carlos@example.com,Technician,T3,HPLJ-123456,M88-2602-00011,HP LaserJet Printer,Printer,HP,LaserJet Pro M404dn,T3,2026-02-03,Active,REVIEW,Employee is in assignment data but not sample_employees.csv
+Asset-only,,,,,,,LGM-234567,M88-2602-00012,Logitech Wireless Mouse,Mouse,Logitech,MX Master 3,,,Unassigned,REVIEW,No assignment row in sample_assignments.csv
+Asset-only,,,,,,,ASROG-345678,M88-2602-00013,ASUS ROG Monitor,Monitor,ASUS,ROG Swift PG279Q,,,Unassigned,REVIEW,No assignment row in sample_assignments.csv
+Asset-only,,,,,,,HPEL-456789,M88-2602-00014,HP Elite Laptop,Laptop,HP,EliteBook 840 G8,,,Unassigned,REVIEW,No assignment row in sample_assignments.csv
+Asset-only,,,,,,,DLOP-567890,M88-2602-00015,Dell OptiPlex Desktop,Laptop,Dell,OptiPlex 7090,,,Unassigned,REVIEW,No assignment row in sample_assignments.csv
+Asset-only,,,,,,,LGC920-678901,M88-2602-00016,Logitech C920 Webcam,HDMI Cable,Logitech,C920 HD Pro,,,Unassigned,REVIEW,No assignment row in sample_assignments.csv
+Asset-only,,,,,,,SMS27-789012,M88-2602-00017,Samsung Monitor,Monitor,Samsung,S27R750,,,Unassigned,REVIEW,No assignment row in sample_assignments.csv
+Asset-only,,,,,,,MSLS-890123,M88-2602-00018,Microsoft Surface Laptop,Laptop,Microsoft,Surface Laptop 4,,,Unassigned,REVIEW,No assignment row in sample_assignments.csv
+Asset-only,,,,,,,CSCP-901234,M88-2602-00019,Cisco IP Phone,Switch,Cisco,7841,,,Unassigned,REVIEW,No assignment row in sample_assignments.csv
+Assignment-only,Costing,EMP001,John Doe,john@example.com,Manager,T1,IMPORT-LAPTOP-01,,Lenovo X1 Carbon,Laptop,Lenovo,ThinkPad X1 Carbon,T1,2026-02-01,Active,MISSING_FROM_IIS,Assignment exists but asset is not in sample_assets.csv
+Assignment-only,IT,EMP003,Bob Johnson,bob@example.com,Analyst,T3,IMPORT-MOUSE-01,,Logitech MX Master 3S,Mouse,Logitech,MX Master 3S,T3,2026-02-01,Active,MISSING_FROM_IIS,Assignment exists but asset is not in sample_assets.csv
+Assignment-only,HR,EMP002,Jane Smith,jane@example.com,Associate,T5,IMPORT-MON-01,,Samsung Odyssey G7,Monitor,Samsung,Odyssey G7,T5,2026-02-02,Active,MISSING_FROM_IIS,Assignment exists but asset is not in sample_assets.csv
+Assignment-only,IT,EMP-NEW01,Carlos Rivera,carlos@example.com,Technician,T3,IMPORT-KB-01,,Microsoft Sculpt Keyboard,Keyboard,Microsoft,Sculpt Ergonomic,T3,2026-02-05,Active,MISSING_FROM_IIS,Assignment and employee are not in their respective master sample files
+Assignment-only,Costing,EMP-NEW03,Fatima Ahmed,fatima@example.com,Accountant,T1,IMPORT-DOCK-01,,Dell Thunderbolt Dock,Laptop,Dell,WD19TBS Dock,T1,2026-02-06,Active,MISSING_FROM_IIS,Assignment and employee are not in their respective master sample files
