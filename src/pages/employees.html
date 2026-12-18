@@ -363,9 +363,7 @@
         
         let currentUser = null;
         let departments = [];
-        let locations = [];
         let userRegionName = '';
-        let userRegionLocationId = null;
         let assetCategories = [];
         let softwareCategories = [];
         let hardwareAssignmentSearch = '';
@@ -424,8 +422,6 @@
                     const { data: regionData } = await supabase.from('regions').select('country').eq('id', regionId).single();
                     if (regionData) {
                         userRegionName = regionData.country;
-                        const { data: locMatch } = await supabase.from('locations').select('id').ilike('name', regionData.country).maybeSingle();
-                        userRegionLocationId = locMatch?.id || null;
                     }
                 }
 
@@ -513,19 +509,12 @@
                 deptSelect.innerHTML += `<option value="${d.id}">${d.name}</option>`;
             });
 
-            const { data: locs } = await supabase.from('locations').select('*').order('name');
-            locations = locs || [];
-            const { data: regionRows } = await supabase.from('regions').select('country').order('country');
-            const countries = [...new Set((regionRows || []).map(r => r.country).filter(Boolean))];
-            const locationByCountry = new Map(
-                locations.map(l => [String(l.name || '').trim().toLowerCase(), l])
-            );
+            const { data: regionRows } = await supabase.from('regions').select('id, country').order('country');
             const locationSelect = document.getElementById('employee-location');
-            locationSelect.innerHTML = '<option value="">Select Location</option>';
-            countries.forEach(country => {
-                const location = locationByCountry.get(String(country).trim().toLowerCase());
-                if (location) {
-                    locationSelect.innerHTML += `<option value="${location.id}">${country}</option>`;
+            locationSelect.innerHTML = '<option value="">Select Country</option>';
+            (regionRows || []).forEach(region => {
+                if (region.country) {
+                    locationSelect.innerHTML += `<option value="${region.id}">${region.country}</option>`;
                 }
             });
 
@@ -1243,7 +1232,7 @@
                         <td class="font-mono text-sm">${emp.employee_id}</td>
                         <td>${emp.department?.name || '-'}</td>
                         <td>${emp.position || '-'}</td>
-                        <td>${emp.location?.name || emp.region?.country || '-'}</td>
+                        <td>${emp.region?.country || emp.location?.name || '-'}</td>
                         <td><span class="badge ${emp.is_active ? 'badge-success' : 'badge-gray'}">${emp.is_active ? 'Active' : 'Inactive'}</span></td>
                         <td class="text-right">
                             ${currentUser.role !== 'viewer' ? `
@@ -1448,7 +1437,7 @@
             softwareAssignmentSearch = '';
             
             // Default new employees to the user's region, while allowing edits.
-            document.getElementById('employee-location').value = userRegionLocationId || '';
+            document.getElementById('employee-location').value = Auth.getRegionId() || '';
 
             // Status is always Active for new employees (lock the field)
             const statusSelectNew = document.getElementById('employee-status');
@@ -1517,7 +1506,7 @@
             document.getElementById('employee-department').value = emp.department_id || '';
             document.getElementById('employee-position').value = emp.position || '';
             // Load the employee's location, falling back to the user's region.
-            document.getElementById('employee-location').value = emp.location_id || userRegionLocationId || '';
+            document.getElementById('employee-location').value = emp.region_id || Auth.getRegionId() || '';
 
             // Re-enable status field for editing existing employees
             const statusSelectEdit = document.getElementById('employee-status');
@@ -1577,7 +1566,7 @@
                 email: document.getElementById('employee-email').value || null,
                 department_id: document.getElementById('employee-department').value || null,
                 position: document.getElementById('employee-position').value || null,
-                location_id: document.getElementById('employee-location').value || null,
+                region_id: document.getElementById('employee-location').value || null,
                 is_active: document.getElementById('employee-status').value === 'active'
             };
             
