@@ -272,6 +272,10 @@
                                 Hardware Assets
                             </label>
                             <p class="text-xs text-slate-400 mb-2">Check categories to assign available hardware to this employee</p>
+                            <div class="search-input mb-2">
+                                <svg fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/></svg>
+                                <input type="text" id="hardware-assignment-search" class="form-input pl-10" placeholder="Search hardware name, asset tag, or service tag..." oninput="window.filterEmployeeAssignments('hardware', this.value)">
+                            </div>
                             <div id="hardware-categories-container" class="space-y-1 max-h-48 overflow-y-auto p-2 bg-slate-800 rounded-lg border border-slate-700">
                                 <p class="text-slate-400 text-sm text-center py-2">Loading categories...</p>
                             </div>
@@ -282,6 +286,10 @@
                                 Software Licenses
                             </label>
                             <p class="text-xs text-slate-400 mb-2">Check products to assign available software licenses</p>
+                            <div class="search-input mb-2">
+                                <svg fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/></svg>
+                                <input type="text" id="software-assignment-search" class="form-input pl-10" placeholder="Search software products..." oninput="window.filterEmployeeAssignments('software', this.value)">
+                            </div>
                             <div id="software-categories-container" class="space-y-1 max-h-64 overflow-y-auto p-2 bg-slate-800 rounded-lg border border-slate-700">
                                 <p class="text-slate-400 text-sm text-center py-2">Loading products...</p>
                             </div>
@@ -360,6 +368,8 @@
         let userRegionLocationId = null;
         let assetCategories = [];
         let softwareCategories = [];
+        let hardwareAssignmentSearch = '';
+        let softwareAssignmentSearch = '';
         let hwAssignmentMap = {};
         let swAssignmentMap = {};
         let initialHWChecked = new Set();
@@ -537,14 +547,14 @@
 
             // Get available assets per category (with names)
             const regionId = Auth.getRegionId();
-            let assetQuery = supabase.from('assets').select('id, category_id, name, asset_tag').eq('status', 'available').order('name');
+            let assetQuery = supabase.from('assets').select('id, category_id, name, asset_tag, serial_number').eq('status', 'available').order('name');
             if (regionId) assetQuery = assetQuery.eq('region_id', regionId);
             const { data: availableAssets } = await assetQuery;
 
             const availableByCategory = {};
             (availableAssets || []).forEach(a => {
                 if (!availableByCategory[a.category_id]) availableByCategory[a.category_id] = [];
-                availableByCategory[a.category_id].push({ id: a.id, name: a.name, asset_tag: a.asset_tag });
+                availableByCategory[a.category_id].push({ id: a.id, name: a.name, asset_tag: a.asset_tag, service_tag: a.serial_number });
             });
 
             // Get employee's existing HW assignments (if editing)
@@ -564,7 +574,8 @@
                             assignment_id: a.id,
                             asset_id: a.asset.id,
                             asset_tag: a.asset.asset_tag,
-                            asset_name: a.asset.name || a.asset.serial_number
+                            asset_name: a.asset.name || a.asset.serial_number,
+                            service_tag: a.asset.serial_number
                         });
                         initialHWChecked.add(a.asset.category_id);
                     }
@@ -635,7 +646,7 @@
                             <label class="assigned">
                                 <input type="checkbox" class="multi-asset-cb rounded border-slate-600 text-emerald-600 focus:ring-emerald-500 focus:ring-offset-0"
                                     data-cat="${c.id}" value="${a.assignment_id}" data-type="assigned"
-                                    data-tag="${a.asset_tag || ''}" data-name="${a.asset_name || ''}" checked>
+                                    data-tag="${a.asset_tag || ''}" data-service="${a.service_tag || ''}" data-name="${a.asset_name || ''}" checked>
                                 <span>\u2713 ${a.asset_name || a.asset_tag}</span>
                                 <span class="asset-tag">${a.asset_tag || ''}</span>
                             </label>
@@ -644,7 +655,7 @@
                             <label>
                                 <input type="checkbox" class="multi-asset-cb rounded border-slate-600 text-blue-600 focus:ring-blue-500 focus:ring-offset-0"
                                     data-cat="${c.id}" value="${a.id}" data-type="available"
-                                    data-tag="${a.asset_tag || ''}" data-name="${a.name || ''}">
+                                    data-tag="${a.asset_tag || ''}" data-service="${a.service_tag || ''}" data-name="${a.name || ''}">
                                 <span>${a.name || 'Unnamed'}</span>
                                 <span class="asset-tag">${a.asset_tag || ''}</span>
                             </label>
@@ -654,7 +665,7 @@
                 }
 
                 return `
-                    <div class="rounded ${isUnavailable ? 'opacity-50' : ''}">
+                    <div class="hw-assignment-row rounded ${isUnavailable ? 'opacity-50' : ''}">
                         <div class="flex items-center justify-between p-1.5 rounded ${isUnavailable ? '' : 'hover:bg-slate-700'}">
                             <label class="flex items-center gap-2 ${isUnavailable ? 'cursor-not-allowed' : 'cursor-pointer'} text-sm flex-shrink-0">
                                 <input type="checkbox" class="hw-cat-cb rounded border-slate-600 text-blue-600 focus:ring-blue-500 focus:ring-offset-0"
@@ -676,7 +687,63 @@
                     </div>
                 `;
             }).join('');
+
+            container.querySelectorAll('.hw-assignment-row').forEach((row, index) => {
+                const category = sortedHWCats[index];
+                const available = availableByCategory[category.id] || [];
+                const assigned = hwAssignmentMap[category.id] || [];
+                row.dataset.searchText = [
+                    category.name,
+                    ...available.flatMap(asset => [asset.name, asset.asset_tag, asset.service_tag]),
+                    ...assigned.flatMap(asset => [asset.asset_name, asset.asset_tag, asset.service_tag])
+                ].filter(Boolean).join(' ').toLowerCase();
+            });
+
+            filterEmployeeAssignments('hardware', hardwareAssignmentSearch);
         }
+
+        function filterEmployeeAssignments(type, value) {
+            const searchTerm = String(value || '').trim().toLowerCase();
+            if (type === 'hardware') {
+                hardwareAssignmentSearch = searchTerm;
+            } else {
+                softwareAssignmentSearch = searchTerm;
+            }
+
+            const containerId = type === 'hardware'
+                ? 'hardware-categories-container'
+                : 'software-categories-container';
+            const rowClass = type === 'hardware' ? '.hw-assignment-row' : '.sw-assignment-row';
+            const container = document.getElementById(containerId);
+            if (!container) return;
+
+            container.querySelectorAll(rowClass).forEach(row => {
+                const searchableText = row.dataset.searchText || row.textContent.toLowerCase();
+                let matches = !searchTerm || searchableText.includes(searchTerm);
+
+                // When searching hardware, filter the individual assets inside
+                // an expanded multi-assignment picker as well as the category.
+                if (type === 'hardware' && searchTerm) {
+                    const categoryName = row.querySelector('.hw-cat-cb')?.dataset.name?.toLowerCase() || '';
+                    const assetCheckboxes = Array.from(row.querySelectorAll('.multi-asset-cb'));
+                    const categoryMatches = categoryName.includes(searchTerm);
+                    const matchingAssets = assetCheckboxes.filter(cb => {
+                        const assetText = [cb.dataset.name, cb.dataset.tag, cb.dataset.service]
+                            .filter(Boolean).join(' ').toLowerCase();
+                        const assetMatches = assetText.includes(searchTerm);
+                        cb.closest('label')?.classList.toggle('hidden', !assetMatches && !categoryMatches);
+                        return assetMatches;
+                    });
+
+                    matches = categoryMatches || matchingAssets.length > 0 || searchableText.includes(searchTerm);
+                }
+                row.classList.toggle('hidden', !matches);
+            });
+        }
+
+        // This page uses a module script, so expose the inline-input handler
+        // explicitly for the search fields above.
+        window.filterEmployeeAssignments = filterEmployeeAssignments;
 
         async function renderSoftwareSection(employeeId = null) {
             const container = document.getElementById('software-categories-container');
@@ -812,7 +879,7 @@
                     : '';
 
                 return `
-                    <div class="rounded ${isAssigned ? 'bg-slate-700/30' : 'hover:bg-slate-700/20'} transition-colors">
+                    <div class="sw-assignment-row rounded ${isAssigned ? 'bg-slate-700/30' : 'hover:bg-slate-700/20'} transition-colors">
                         <div class="flex items-center justify-between p-1.5">
                             <label class="flex items-center gap-2 cursor-pointer text-sm flex-shrink-0">
                                 <input type="checkbox" class="sw-cat-cb rounded border-slate-600 text-purple-600 focus:ring-purple-500 focus:ring-offset-0"
@@ -855,6 +922,17 @@
                     </div>
                 `;
             }).join('');
+
+            container.querySelectorAll('.sw-assignment-row').forEach((row, index) => {
+                const category = sortedSWCats[index];
+                const assigned = swAssignmentMap[category.id] || [];
+                row.dataset.searchText = [
+                    category.name,
+                    ...assigned.map(assignment => assignment.license_name)
+                ].filter(Boolean).join(' ').toLowerCase();
+            });
+
+            filterEmployeeAssignments('software', softwareAssignmentSearch);
         }
 
         async function processHardwareAssignments(employeeId) {
@@ -1353,6 +1431,8 @@
             document.getElementById('employee-form').reset();
             document.getElementById('employee-id').value = '';
             document.getElementById('modal-title').textContent = 'Add Employee';
+            hardwareAssignmentSearch = '';
+            softwareAssignmentSearch = '';
             
             // Set Location field to user's region (read-only)
             document.getElementById('employee-location-display').value = userRegionName || 'No region assigned';
@@ -1416,6 +1496,8 @@
         window.editEmployee = async (id) => {
             const { data: emp } = await supabase.from('employees').select('*').eq('id', id).single();
             if (!emp) return;
+            hardwareAssignmentSearch = '';
+            softwareAssignmentSearch = '';
             document.getElementById('employee-id').value = emp.id;
             document.getElementById('employee-name').value = emp.full_name || '';
             document.getElementById('employee-emp-id').value = emp.employee_id || '';
