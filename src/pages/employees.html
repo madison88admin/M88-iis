@@ -252,11 +252,11 @@
                             <p class="text-xs text-slate-400 mt-1">Maximum 25 characters</p>
                         </div>
                         <div class="form-group">
-                            <label class="form-label" for="employee-location-display">Location</label>
-                            <input type="text" id="employee-location-display" class="form-input bg-slate-700 cursor-not-allowed" readonly
-                                title="This field automatically populates according to what region you are assigned to">
-                            <input type="hidden" id="employee-location">
-                            <p class="text-xs text-slate-400 mt-1">Auto-assigned based on your region</p>
+                            <label class="form-label" for="employee-location">Location</label>
+                            <select id="employee-location" class="form-select">
+                                <option value="">Select Location</option>
+                            </select>
+                            <p class="text-xs text-slate-400 mt-1">Select the employee's location.</p>
                         </div>
                         <div class="form-group">
                             <label class="form-label" for="employee-status">Status</label>
@@ -515,6 +515,11 @@
 
             const { data: locs } = await supabase.from('locations').select('*').order('name');
             locations = locs || [];
+            const locationSelect = document.getElementById('employee-location');
+            locationSelect.innerHTML = '<option value="">Select Location</option>';
+            locations.forEach(l => {
+                locationSelect.innerHTML += `<option value="${l.id}">${l.name}</option>`;
+            });
 
             // Load asset categories (hardware)
             const { data: cats } = await supabase.from('asset_categories').select('id, name, is_active, allow_multiple_assignment').eq('is_active', true).order('name');
@@ -1434,8 +1439,7 @@
             hardwareAssignmentSearch = '';
             softwareAssignmentSearch = '';
             
-            // Set Location field to user's region (read-only)
-            document.getElementById('employee-location-display').value = userRegionName || 'No region assigned';
+            // Default new employees to the user's region, while allowing edits.
             document.getElementById('employee-location').value = userRegionLocationId || '';
 
             // Status is always Active for new employees (lock the field)
@@ -1504,8 +1508,7 @@
             document.getElementById('employee-email').value = emp.email || '';
             document.getElementById('employee-department').value = emp.department_id || '';
             document.getElementById('employee-position').value = emp.position || '';
-            // Set Location field: show region name (read-only), keep location_id in hidden field
-            document.getElementById('employee-location-display').value = userRegionName || 'No region assigned';
+            // Load the employee's location, falling back to the user's region.
             document.getElementById('employee-location').value = emp.location_id || userRegionLocationId || '';
 
             // Re-enable status field for editing existing employees
