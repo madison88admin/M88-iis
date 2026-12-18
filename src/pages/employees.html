@@ -252,11 +252,11 @@
                             <p class="text-xs text-slate-400 mt-1">Maximum 25 characters</p>
                         </div>
                         <div class="form-group">
-                            <label class="form-label" for="employee-location">Location</label>
+                            <label class="form-label" for="employee-location">Location (Country)</label>
                             <select id="employee-location" class="form-select">
                                 <option value="">Select Location</option>
                             </select>
-                            <p class="text-xs text-slate-400 mt-1">Select the employee's location.</p>
+                            <p class="text-xs text-slate-400 mt-1">Select the employee's country.</p>
                         </div>
                         <div class="form-group">
                             <label class="form-label" for="employee-status">Status</label>
@@ -515,10 +515,18 @@
 
             const { data: locs } = await supabase.from('locations').select('*').order('name');
             locations = locs || [];
+            const { data: regionRows } = await supabase.from('regions').select('country').order('country');
+            const countries = [...new Set((regionRows || []).map(r => r.country).filter(Boolean))];
+            const locationByCountry = new Map(
+                locations.map(l => [String(l.name || '').trim().toLowerCase(), l])
+            );
             const locationSelect = document.getElementById('employee-location');
             locationSelect.innerHTML = '<option value="">Select Location</option>';
-            locations.forEach(l => {
-                locationSelect.innerHTML += `<option value="${l.id}">${l.name}</option>`;
+            countries.forEach(country => {
+                const location = locationByCountry.get(String(country).trim().toLowerCase());
+                if (location) {
+                    locationSelect.innerHTML += `<option value="${location.id}">${country}</option>`;
+                }
             });
 
             // Load asset categories (hardware)
