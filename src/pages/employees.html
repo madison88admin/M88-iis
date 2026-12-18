@@ -223,7 +223,7 @@
                     <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/></svg>
                 </button>
             </div>
-            <form id="employee-form" onsubmit="handleEmployeeSubmit(event)">
+            <form id="employee-form" onsubmit="if (['hardware-assignment-search', 'software-assignment-search'].includes(document.activeElement?.id)) { event.preventDefault(); return false; } window.handleEmployeeSubmit(event)">
                 <div class="modal-body">
                     <input type="hidden" id="employee-id">
                     <div class="space-y-4">
